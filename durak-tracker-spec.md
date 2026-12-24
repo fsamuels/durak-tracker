@@ -41,6 +41,9 @@ and various computed statistics at the group and player level.
   second-to-last, i.e. one before the durak. A player holds at most one of
   durak / first-out / last-out.
 - **Start time** defaults to now and is editable (backdatable).
+- **Greg card** (optional) = the player who picked up the last card of the deck,
+  which is the face-up trump. At most one per game, and independent of the other
+  three roles.
 - **Guests** are players without an account, added inline by typing a name; they
   belong to one group until they later claim an account.
 
@@ -72,6 +75,8 @@ bucketing, null handling, streak/cross-group semantics) are in
 - **Durak count** — times the durak (all-time and per week/month/year)
 - **Durak rate** — durak count / games played
 - **First out / last out count & rate**
+- **Greg card count & rate**, and how often the holder ends up durak; rates use only
+  games where the Greg card was recorded
 - **Game count** — total games played in the group
 - **Current / longest durak streak**; **current / longest win (first-out) streak**
 

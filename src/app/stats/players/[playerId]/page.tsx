@@ -137,6 +137,20 @@ export default async function PlayerStatsPage({
               value={rate(stats.last_out_count, stats.games_played)}
               sub={`${stats.last_out_count} of ${stats.games_played}`}
             />
+            {stats.greg_tracked_games > 0 && (
+              <StatTile
+                label="Greg card"
+                value={rate(stats.greg_card_count, stats.greg_tracked_games)}
+                sub={`${stats.greg_card_count} of ${stats.greg_tracked_games} recorded`}
+              />
+            )}
+            {stats.greg_card_count > 0 && (
+              <StatTile
+                label="Durak with Greg card"
+                value={rate(stats.greg_durak_count, stats.greg_card_count)}
+                sub={`${stats.greg_durak_count} of ${stats.greg_card_count}`}
+              />
+            )}
           </section>
 
           {stats.recent_form.length > 0 && (

@@ -102,7 +102,12 @@ describe("inProgressOutcomeError", () => {
 });
 
 describe("startGameFormSchema", () => {
-  const base = { trumpSuit: "", deckCount: "", notes: "" };
+  const base = {
+    trumpSuit: "",
+    deckCount: "",
+    notes: "",
+    gregCardPlayerId: "",
+  };
 
   it("requires at least one selected player", () => {
     const r = startGameFormSchema.safeParse({
@@ -179,7 +184,12 @@ describe("startGamePayloadSchema", () => {
 });
 
 describe("finishGameFormSchema", () => {
-  const base = { trumpSuit: "", deckCount: "", notes: "" };
+  const base = {
+    trumpSuit: "",
+    deckCount: "",
+    notes: "",
+    gregCardPlayerId: "",
+  };
   const row = (
     playerId: string,
     outcome: "none" | "durak" | "first_out" | "last_out",
@@ -232,29 +242,44 @@ describe("row -> participant helpers", () => {
   });
 
   it("finishRowsToParticipants maps outcomes to boolean flags", () => {
-    const result = finishRowsToParticipants([
+    const result = finishRowsToParticipants(
+      [
+        {
+          playerId: GUID_A,
+          displayName: "Ann",
+          selected: true,
+          outcome: "durak",
+        },
+        {
+          playerId: GUID_B,
+          displayName: "Bob",
+          selected: true,
+          outcome: "first_out",
+        },
+        {
+          playerId: GUID_C,
+          displayName: "Cy",
+          selected: false,
+          outcome: "last_out",
+        },
+      ],
+      GUID_A,
+    );
+    expect(result).toEqual([
       {
         playerId: GUID_A,
-        displayName: "Ann",
-        selected: true,
-        outcome: "durak",
+        isDurak: true,
+        isFirstOut: false,
+        isLastOut: false,
+        isGregCard: true,
       },
       {
         playerId: GUID_B,
-        displayName: "Bob",
-        selected: true,
-        outcome: "first_out",
+        isDurak: false,
+        isFirstOut: true,
+        isLastOut: false,
+        isGregCard: false,
       },
-      {
-        playerId: GUID_C,
-        displayName: "Cy",
-        selected: false,
-        outcome: "last_out",
-      },
-    ]);
-    expect(result).toEqual([
-      { playerId: GUID_A, isDurak: true, isFirstOut: false, isLastOut: false },
-      { playerId: GUID_B, isDurak: false, isFirstOut: true, isLastOut: false },
     ]);
   });
 });
@@ -266,12 +291,14 @@ describe("finishGamePayloadSchema", () => {
       isDurak: boolean;
       isFirstOut: boolean;
       isLastOut: boolean;
+      isGregCard: boolean;
     }>,
   ) => ({
     playerId,
     isDurak: false,
     isFirstOut: false,
     isLastOut: false,
+    isGregCard: false,
     ...flags,
   });
 
@@ -303,7 +330,12 @@ describe("finishGamePayloadSchema", () => {
 });
 
 describe("inProgressGameFormSchema", () => {
-  const base = { trumpSuit: "", deckCount: "", notes: "" };
+  const base = {
+    trumpSuit: "",
+    deckCount: "",
+    notes: "",
+    gregCardPlayerId: "",
+  };
   const row = (
     playerId: string,
     outcome: "none" | "durak" | "first_out" | "last_out",
@@ -350,12 +382,14 @@ describe("updateGamePayloadSchema", () => {
       isDurak: boolean;
       isFirstOut: boolean;
       isLastOut: boolean;
+      isGregCard: boolean;
     }>,
   ) => ({
     playerId,
     isDurak: false,
     isFirstOut: false,
     isLastOut: false,
+    isGregCard: false,
     ...flags,
   });
 
@@ -388,6 +422,31 @@ describe("updateGamePayloadSchema", () => {
         deckCount: null,
         notes: null,
         participants: [],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("lets the durak also hold the Greg card", () => {
+    expect(
+      updateGamePayloadSchema.safeParse({
+        trumpSuit: null,
+        deckCount: null,
+        notes: null,
+        participants: [p(GUID_A, { isDurak: true, isGregCard: true })],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects two Greg card holders", () => {
+    expect(
+      updateGamePayloadSchema.safeParse({
+        trumpSuit: null,
+        deckCount: null,
+        notes: null,
+        participants: [
+          p(GUID_A, { isGregCard: true }),
+          p(GUID_B, { isGregCard: true }),
+        ],
       }).success,
     ).toBe(false);
   });

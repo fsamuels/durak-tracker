@@ -18,6 +18,25 @@ Living snapshot of what's built. Last updated: 2026-10-28.
 
 ## In progress
 
+### Greg card tracking ✅ (non-milestone)
+
+Records who picked up the last card of the deck (the face-up trump).
+
+- **Entry:** a "Greg card" toggle on each player row on **Finish** and **Edit**,
+  independent of the outcome toggle. Optional; one holder per game.
+- **Display:** game history rows and game detail.
+- **Stats:** most Greg cards and "holder was durak" on group stats, per-player
+  count/rate in the leaderboard, and two tiles on the player page. Rates count only
+  games where the card was recorded.
+- **Also fixed:** moving durak / first out / last out to another player on an edit
+  or save could fail with a duplicate-key error.
+- **Deploy:** apply `20261224000000_greg_card.sql` (`supabase db push`) **before**
+  the app deploys; the new queries need the column.
+- **Verified:** all migrations plus seed on a local Postgres 16 with a stubbed
+  `auth` schema, calling the RPCs as `authenticated` under RLS. Not yet run against
+  the linked Supabase project; `database.types.ts` was edited by hand, so regenerate
+  it after the push.
+
 ### Loading skeletons + pending nav tab ✅ (non-milestone)
 
 Every signed-in page is a dynamic server component, so after a tap the old page

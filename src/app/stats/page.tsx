@@ -24,6 +24,7 @@ import {
   byDurakRateDesc,
   durakChampion,
   formatDuration,
+  gregCardLeaders,
   groupStatsSchema,
   parseWindow,
   rate,
@@ -56,6 +57,8 @@ export default async function GroupStatsPage({
   // champion is the lowest-rate player among those with enough games.
   const leaderboard = stats ? [...stats.players].sort(byDurakRateDesc) : [];
   const champion = stats ? durakChampion(stats.players) : null;
+
+  const gregLeaders = stats ? gregCardLeaders(stats.players) : [];
 
   return (
     <PageShell>
@@ -165,6 +168,43 @@ export default async function GroupStatsPage({
                 caption={`most durak (${mostDurak[0].durak_count})`}
               />
             )}
+            {gregLeaders.length > 0 && (
+              <HighlightCard
+                className="col-span-2"
+                media={
+                  <div className="flex shrink-0 -space-x-2">
+                    {gregLeaders.map((p) => (
+                      <Avatar
+                        key={p.player_id}
+                        src={avatars.get(p.player_id)}
+                        name={p.display_name}
+                        size="lg"
+                        className="ring-2 ring-[var(--background)]"
+                      />
+                    ))}
+                  </div>
+                }
+                title={gregLeaders.map((p, i) => (
+                  <span key={p.player_id}>
+                    {i > 0 && ", "}
+                    <Link
+                      href={`/stats/players/${p.player_id}`}
+                      className={nameLinkClass}
+                    >
+                      {p.display_name}
+                    </Link>
+                  </span>
+                ))}
+                caption={`most Greg cards (${gregLeaders[0].greg_card_count})`}
+              />
+            )}
+            {stats && stats.greg_tracked_games > 0 && (
+              <StatTile
+                label="Greg card holder was durak"
+                value={rate(stats.greg_durak_games, stats.greg_tracked_games)}
+                sub={`${stats.greg_durak_games} of ${stats.greg_tracked_games}`}
+              />
+            )}
             {champion && (
               <HighlightCard
                 className="col-span-2"
@@ -267,6 +307,14 @@ export default async function GroupStatsPage({
                       first out {p.first_out_count} · last out{" "}
                       {p.last_out_count}
                     </p>
+                    {p.greg_tracked_games > 0 && (
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Greg card {p.greg_card_count} ·{" "}
+                        {rate(p.greg_card_count, p.greg_tracked_games)}
+                        {p.greg_card_count > 0 &&
+                          ` · durak with it ${p.greg_durak_count}`}
+                      </p>
+                    )}
                   </div>
                 </li>
               ))}

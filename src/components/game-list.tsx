@@ -5,7 +5,11 @@ import { Badge } from "@/components/ui";
 import type { GameHistoryGame } from "@/lib/data/games";
 import { formatInTz } from "@/lib/time";
 import { buttonClass, cardClass, cx } from "@/lib/ui";
-import { TRUMP_SUIT_LABELS, type TrumpSuit } from "@/lib/validation/game";
+import {
+  GREG_CARD_LABEL,
+  TRUMP_SUIT_LABELS,
+  type TrumpSuit,
+} from "@/lib/validation/game";
 import { formatDuration } from "@/lib/validation/stats";
 
 /**
@@ -31,6 +35,8 @@ export function GameList({
           .map((gp) => gp.players?.display_name)
           .filter((n): n is string => Boolean(n));
         const durak = participants.find((gp) => gp.is_durak)?.players
+          ?.display_name;
+        const gregCard = participants.find((gp) => gp.is_greg_card)?.players
           ?.display_name;
         const trump = game.trump_suit
           ? TRUMP_SUIT_LABELS[game.trump_suit as TrumpSuit]
@@ -66,6 +72,12 @@ export function GameList({
             {names.length > 0 && (
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
                 {names.join(", ")}
+              </p>
+            )}
+
+            {gregCard && (
+              <p className="text-xs text-zinc-500">
+                {GREG_CARD_LABEL}: {gregCard}
               </p>
             )}
 

@@ -7,6 +7,7 @@ import { useFieldArray, useForm, useWatch } from "react-hook-form";
 
 import { AddGuestInline } from "@/components/add-guest-inline";
 import { Avatar } from "@/components/avatar";
+import { GregCardToggle } from "@/components/greg-card-toggle";
 import { OutcomeToggle } from "@/components/outcome-toggle";
 import { PlayerChipGrid } from "@/components/player-chip-grid";
 import { Field, FormMessage } from "@/components/ui";
@@ -43,6 +44,7 @@ export function FinishGameForm({
   players,
   startedPlayerIds,
   initialOutcomes,
+  initialGregCardPlayerId,
   initialTrumpSuit,
   initialDeckCount,
   initialNotes,
@@ -54,6 +56,7 @@ export function FinishGameForm({
   startedPlayerIds: string[];
   /** Outcome per player saved so far (e.g. a first-out marked mid-play). */
   initialOutcomes: Record<string, Outcome>;
+  initialGregCardPlayerId: string;
   initialTrumpSuit: string;
   initialDeckCount: string;
   initialNotes: string;
@@ -78,6 +81,7 @@ export function FinishGameForm({
       trumpSuit: initialTrumpSuit,
       deckCount: initialDeckCount,
       notes: initialNotes,
+      gregCardPlayerId: initialGregCardPlayerId,
       rows: players.map((p) => ({
         playerId: p.id,
         displayName: p.display_name,
@@ -89,6 +93,7 @@ export function FinishGameForm({
 
   const { fields, append } = useFieldArray({ control, name: "rows" });
   const rows = useWatch({ control, name: "rows" }) ?? [];
+  const gregCardPlayerId = useWatch({ control, name: "gregCardPlayerId" });
   const selected = rows.filter((r) => r.selected);
   const liveError = outcomeCountError({
     total: selected.length,
@@ -141,7 +146,10 @@ export function FinishGameForm({
       : null,
     deckCount: values.deckCount.trim() ? Number(values.deckCount) : null,
     notes: values.notes.trim() ? values.notes.trim() : null,
-    participants: finishRowsToParticipants(values.rows),
+    participants: finishRowsToParticipants(
+      values.rows,
+      values.gregCardPlayerId,
+    ),
   });
 
   // Save progress without finishing. The loose resolver already guards this
@@ -244,6 +252,19 @@ export function FinishGameForm({
                   name={fields[i].displayName}
                   value={rows[i]?.outcome ?? "none"}
                   onSelect={(role) => selectOutcome(i, role)}
+                />
+                <GregCardToggle
+                  name={fields[i].displayName}
+                  active={gregCardPlayerId === fields[i].playerId}
+                  onToggle={() =>
+                    setValue(
+                      "gregCardPlayerId",
+                      gregCardPlayerId === fields[i].playerId
+                        ? ""
+                        : fields[i].playerId,
+                      { shouldDirty: true },
+                    )
+                  }
                 />
               </li>
             ))}

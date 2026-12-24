@@ -34,6 +34,7 @@ function renderForm() {
       players={players}
       startedPlayerIds={[A, B, C]}
       initialOutcomes={{}}
+      initialGregCardPlayerId=""
       initialTrumpSuit=""
       initialDeckCount=""
       initialNotes=""
@@ -94,9 +95,49 @@ describe("FinishGameForm one-tap outcomes", () => {
     await waitFor(() => expect(finishGameAction).toHaveBeenCalledTimes(1));
     const [, payload] = finishGameAction.mock.calls[0];
     expect(payload.participants).toEqual([
-      { playerId: A, isDurak: true, isFirstOut: false, isLastOut: false },
-      { playerId: B, isDurak: false, isFirstOut: true, isLastOut: false },
-      { playerId: C, isDurak: false, isFirstOut: false, isLastOut: false },
+      {
+        playerId: A,
+        isDurak: true,
+        isFirstOut: false,
+        isLastOut: false,
+        isGregCard: false,
+      },
+      {
+        playerId: B,
+        isDurak: false,
+        isFirstOut: true,
+        isLastOut: false,
+        isGregCard: false,
+      },
+      {
+        playerId: C,
+        isDurak: false,
+        isFirstOut: false,
+        isLastOut: false,
+        isGregCard: false,
+      },
     ]);
+  });
+
+  it("moves the Greg card between players, alongside an outcome", async () => {
+    finishGameAction.mockResolvedValue({});
+    renderForm();
+    const greg = (name: string) =>
+      screen.getByRole("button", { name: `${name} Greg card` });
+
+    fireEvent.click(roleButton("Alex", "Durak 🃏"));
+    fireEvent.click(greg("Sam"));
+    fireEvent.click(greg("Alex"));
+    expect(greg("Alex")).toHaveAttribute("aria-pressed", "true");
+    expect(greg("Sam")).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Finish game" }));
+    await waitFor(() => expect(finishGameAction).toHaveBeenCalledTimes(1));
+    const [, payload] = finishGameAction.mock.calls[0];
+    expect(payload.participants[0]).toMatchObject({
+      isDurak: true,
+      isGregCard: true,
+    });
+    expect(payload.participants[1]).toMatchObject({ isGregCard: false });
   });
 });

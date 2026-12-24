@@ -119,6 +119,16 @@ function tally(outcomes: Outcome[]) {
   };
 }
 
+/** The last card drawn from the deck (the face-up trump card). */
+export const GREG_CARD_LABEL = "Greg card";
+
+/** At most one participant can hold the Greg card (DB partial unique index). */
+function gregCardError(participants: { isGregCard: boolean }[]): string | null {
+  return participants.filter((p) => p.isGregCard).length > 1
+    ? "Only one player can have the Greg card."
+    : null;
+}
+
 // ---------------------------------------------------------------------------
 // Shared optional game-detail fields (trump / deck / notes)
 // ---------------------------------------------------------------------------
@@ -191,7 +201,11 @@ const finishRowSchema = z.object({
 });
 
 export const finishGameFormSchema = z
-  .object({ ...detailFormFields, rows: z.array(finishRowSchema) })
+  .object({
+    ...detailFormFields,
+    rows: z.array(finishRowSchema),
+    gregCardPlayerId: z.string(),
+  })
   .refine(deckCountFormCheck, {
     message: "Deck count must be a positive whole number.",
     path: ["deckCount"],
@@ -209,6 +223,7 @@ const participantSchema = z.object({
   isDurak: z.boolean(),
   isFirstOut: z.boolean(),
   isLastOut: z.boolean(),
+  isGregCard: z.boolean(),
 });
 
 export const finishGamePayloadSchema = z
@@ -217,12 +232,13 @@ export const finishGamePayloadSchema = z
     participants: z.array(participantSchema),
   })
   .superRefine((d, ctx) => {
-    const err = outcomeCountError({
-      total: d.participants.length,
-      durak: d.participants.filter((p) => p.isDurak).length,
-      firstOut: d.participants.filter((p) => p.isFirstOut).length,
-      lastOut: d.participants.filter((p) => p.isLastOut).length,
-    });
+    const err =
+      outcomeCountError({
+        total: d.participants.length,
+        durak: d.participants.filter((p) => p.isDurak).length,
+        firstOut: d.participants.filter((p) => p.isFirstOut).length,
+        lastOut: d.participants.filter((p) => p.isLastOut).length,
+      }) ?? gregCardError(d.participants);
     if (err)
       ctx.addIssue({ code: "custom", message: err, path: ["participants"] });
   });
@@ -237,7 +253,11 @@ export type FinishGamePayload = z.infer<typeof finishGamePayloadSchema>;
 // enforced only when the player chooses to finish.
 
 export const inProgressGameFormSchema = z
-  .object({ ...detailFormFields, rows: z.array(finishRowSchema) })
+  .object({
+    ...detailFormFields,
+    rows: z.array(finishRowSchema),
+    gregCardPlayerId: z.string(),
+  })
   .refine(deckCountFormCheck, {
     message: "Deck count must be a positive whole number.",
     path: ["deckCount"],
@@ -256,12 +276,13 @@ export const updateGamePayloadSchema = z
     participants: z.array(participantSchema).min(1),
   })
   .superRefine((d, ctx) => {
-    const err = inProgressOutcomeError({
-      total: d.participants.length,
-      durak: d.participants.filter((p) => p.isDurak).length,
-      firstOut: d.participants.filter((p) => p.isFirstOut).length,
-      lastOut: d.participants.filter((p) => p.isLastOut).length,
-    });
+    const err =
+      inProgressOutcomeError({
+        total: d.participants.length,
+        durak: d.participants.filter((p) => p.isDurak).length,
+        firstOut: d.participants.filter((p) => p.isFirstOut).length,
+        lastOut: d.participants.filter((p) => p.isLastOut).length,
+      }) ?? gregCardError(d.participants);
     if (err)
       ctx.addIssue({ code: "custom", message: err, path: ["participants"] });
   });
@@ -280,6 +301,7 @@ export const editGameFormSchema = z
     startedAt: z.string().min(1, "Start time is required."),
     endedAt: z.string().min(1, "End time is required."),
     rows: z.array(finishRowSchema),
+    gregCardPlayerId: z.string(),
   })
   .refine(deckCountFormCheck, {
     message: "Deck count must be a positive whole number.",
@@ -316,12 +338,13 @@ export const editGamePayloadSchema = z
         path: ["endedAt"],
       });
     }
-    const err = outcomeCountError({
-      total: d.participants.length,
-      durak: d.participants.filter((p) => p.isDurak).length,
-      firstOut: d.participants.filter((p) => p.isFirstOut).length,
-      lastOut: d.participants.filter((p) => p.isLastOut).length,
-    });
+    const err =
+      outcomeCountError({
+        total: d.participants.length,
+        durak: d.participants.filter((p) => p.isDurak).length,
+        firstOut: d.participants.filter((p) => p.isFirstOut).length,
+        lastOut: d.participants.filter((p) => p.isLastOut).length,
+      }) ?? gregCardError(d.participants);
     if (err)
       ctx.addIssue({ code: "custom", message: err, path: ["participants"] });
   });
@@ -340,6 +363,7 @@ export function startRowsToParticipants(
 
 export function finishRowsToParticipants(
   rows: FinishGameFormValues["rows"],
+  gregCardPlayerId: string,
 ): FinishGamePayload["participants"] {
   return rows
     .filter((r) => r.selected)
@@ -348,5 +372,6 @@ export function finishRowsToParticipants(
       isDurak: r.outcome === "durak",
       isFirstOut: r.outcome === "first_out",
       isLastOut: r.outcome === "last_out",
+      isGregCard: r.playerId === gregCardPlayerId,
     }));
 }

@@ -44,6 +44,7 @@ export type Database = {
           game_id: string;
           is_durak: boolean;
           is_first_out: boolean;
+          is_greg_card: boolean;
           is_last_out: boolean;
           player_id: string;
         };
@@ -51,6 +52,7 @@ export type Database = {
           game_id: string;
           is_durak?: boolean;
           is_first_out?: boolean;
+          is_greg_card?: boolean;
           is_last_out?: boolean;
           player_id: string;
         };
@@ -58,6 +60,7 @@ export type Database = {
           game_id?: string;
           is_durak?: boolean;
           is_first_out?: boolean;
+          is_greg_card?: boolean;
           is_last_out?: boolean;
           player_id?: string;
         };
