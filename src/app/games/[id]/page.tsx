@@ -17,6 +17,7 @@ import {
 } from "@/lib/ui";
 import {
   GREG_CARD_LABEL,
+  JOEY_OUT_LABEL,
   OUTCOME_LABELS,
   TRUMP_SUIT_LABELS,
   type Outcome,
@@ -130,8 +131,9 @@ export default async function GameDetailPage({
                     {name}
                   </Link>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                   {gp.is_greg_card && <Badge>{GREG_CARD_LABEL}</Badge>}
+                  {gp.is_joey_out && <Badge>{JOEY_OUT_LABEL}</Badge>}
                   <OutcomeBadge outcome={outcome} />
                 </div>
               </li>

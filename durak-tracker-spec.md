@@ -44,6 +44,9 @@ and various computed statistics at the group and player level.
 - **Greg card** (optional) = the player who picked up the last card of the deck,
   which is the face-up trump. At most one per game, and independent of the other
   three roles.
+- **Joey out** (optional, house rule) = used up their last cards defending and so
+  went out on the spot. Any number of players, never the durak; it can accompany
+  first or last out.
 - **Guests** are players without an account, added inline by typing a name; they
   belong to one group until they later claim an account.
 
@@ -77,6 +80,7 @@ bucketing, null handling, streak/cross-group semantics) are in
 - **First out / last out count & rate**
 - **Greg card count & rate**, and how often the holder ends up durak; rates use only
   games where the Greg card was recorded
+- **Joey out count & rate**, over games played since it started being recorded
 - **Game count** — total games played in the group
 - **Current / longest durak streak**; **current / longest win (first-out) streak**
 

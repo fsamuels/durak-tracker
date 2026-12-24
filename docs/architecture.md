@@ -53,7 +53,7 @@ Enums: `trump_suit = ('hearts','diamonds','clubs','spades')`;
 | `group_members` | Who belongs to a group          | PK `(group_id, user_id)`; `role ∈ {owner, member}`                                                                                                                                                                   |
 | `players`       | Anyone who can appear in a game | `group_id`-scoped; `auth_user_id` null ⇒ guest                                                                                                                                                                       |
 | `games`         | One played game                 | `status` (`in_progress`\|`completed`, default `in_progress`); `started_at` (stamped at start), optional `ended_at` (stamped at finish)/`trump_suit`/`deck_count`/`notes`/`metrics` jsonb; `logged_by` → `auth.users` |
-| `game_players`  | One row per player per game     | PK `(game_id, player_id)`; `is_durak`/`is_first_out`/`is_last_out`/`is_greg_card`                                                                                                                                    |
+| `game_players`  | One row per player per game     | PK `(game_id, player_id)`; `is_durak`/`is_first_out`/`is_last_out`/`is_greg_card`/`is_joey_out`                                                                                                                      |
 
 **Referential integrity (`ON DELETE`):** `group_id`, `game_id`, and member
 `user_id` **cascade**; `players.auth_user_id` **set null** (a deleted user's
@@ -378,6 +378,19 @@ players could otherwise fail with a duplicate key.
 `group_stats` / `player_stats` return `greg_card_count`, `greg_tracked_games` and
 `greg_durak_count`. **Tracked** games (someone was recorded as holding the card) are
 the denominator for rates, so games logged without it don't dilute them.
+
+### Joey out — `game_players.is_joey_out`
+
+Defined in [`supabase/migrations/20261224010000_joey_out.sql`](../supabase/migrations/20261224010000_joey_out.sql).
+A house rule: a player who uses up their last cards defending is out immediately.
+It records _how_ someone went out, so it accompanies first/last out, any number of
+players can have it, and a CHECK keeps it off the durak.
+
+An unmarked row can't say whether nobody did it or nobody was recording, so
+`games.joey_out_tracked` does. Existing games are `false`; `finish_game` sets it,
+and `edit_completed_game` sets it on an older game only when the edit records a
+Joey out. Rates divide by tracked games (`joey_tracked_games` in the stats RPCs),
+and `recent_form` entries carry `joey_out`.
 
 ## PWA & app shell (M11)
 

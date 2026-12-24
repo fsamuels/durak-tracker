@@ -35,6 +35,7 @@ function renderForm() {
       startedPlayerIds={[A, B, C]}
       initialOutcomes={{}}
       initialGregCardPlayerId=""
+      initialJoeyOutPlayerIds={[]}
       initialTrumpSuit=""
       initialDeckCount=""
       initialNotes=""
@@ -101,6 +102,7 @@ describe("FinishGameForm one-tap outcomes", () => {
         isFirstOut: false,
         isLastOut: false,
         isGregCard: false,
+        isJoeyOut: false,
       },
       {
         playerId: B,
@@ -108,6 +110,7 @@ describe("FinishGameForm one-tap outcomes", () => {
         isFirstOut: true,
         isLastOut: false,
         isGregCard: false,
+        isJoeyOut: false,
       },
       {
         playerId: C,
@@ -115,6 +118,7 @@ describe("FinishGameForm one-tap outcomes", () => {
         isFirstOut: false,
         isLastOut: false,
         isGregCard: false,
+        isJoeyOut: false,
       },
     ]);
   });
@@ -138,6 +142,31 @@ describe("FinishGameForm one-tap outcomes", () => {
       isDurak: true,
       isGregCard: true,
     });
-    expect(payload.participants[1]).toMatchObject({ isGregCard: false });
+    expect(payload.participants[1]).toMatchObject({
+      isGregCard: false,
+      isJoeyOut: false,
+    });
+  });
+
+  it("allows several Joey outs, but never on the durak", async () => {
+    finishGameAction.mockResolvedValue({});
+    renderForm();
+    const joey = (name: string) =>
+      screen.getByRole("button", { name: `${name} Joey out` });
+
+    fireEvent.click(joey("Alex"));
+    fireEvent.click(joey("Sam"));
+    fireEvent.click(roleButton("Sam", "1st out"));
+    fireEvent.click(joey("Kim"));
+    fireEvent.click(roleButton("Kim", "Durak 🃏"));
+    expect(joey("Kim")).toBeDisabled();
+    expect(joey("Kim")).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Finish game" }));
+    await waitFor(() => expect(finishGameAction).toHaveBeenCalledTimes(1));
+    const [, payload] = finishGameAction.mock.calls[0];
+    expect(
+      payload.participants.map((p: { isJoeyOut: boolean }) => p.isJoeyOut),
+    ).toEqual([true, true, false]);
   });
 });

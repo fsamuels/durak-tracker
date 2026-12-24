@@ -45,6 +45,7 @@ export type Database = {
           is_durak: boolean;
           is_first_out: boolean;
           is_greg_card: boolean;
+          is_joey_out: boolean;
           is_last_out: boolean;
           player_id: string;
         };
@@ -53,6 +54,7 @@ export type Database = {
           is_durak?: boolean;
           is_first_out?: boolean;
           is_greg_card?: boolean;
+          is_joey_out?: boolean;
           is_last_out?: boolean;
           player_id: string;
         };
@@ -61,6 +63,7 @@ export type Database = {
           is_durak?: boolean;
           is_first_out?: boolean;
           is_greg_card?: boolean;
+          is_joey_out?: boolean;
           is_last_out?: boolean;
           player_id?: string;
         };
@@ -89,6 +92,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -104,6 +108,7 @@ export type Database = {
           ended_at?: string | null;
           group_id: string;
           id?: string;
+          joey_out_tracked?: boolean;
           logged_by: string;
           metrics?: Json | null;
           notes?: string | null;
@@ -119,6 +124,7 @@ export type Database = {
           ended_at?: string | null;
           group_id?: string;
           id?: string;
+          joey_out_tracked?: boolean;
           logged_by?: string;
           metrics?: Json | null;
           notes?: string | null;
@@ -431,6 +437,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -461,6 +468,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -537,6 +545,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -572,6 +581,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -602,6 +612,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;

@@ -8,6 +8,7 @@ import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { AddGuestInline } from "@/components/add-guest-inline";
 import { Avatar } from "@/components/avatar";
 import { GregCardToggle } from "@/components/greg-card-toggle";
+import { JoeyOutToggle } from "@/components/joey-out-toggle";
 import { OutcomeToggle } from "@/components/outcome-toggle";
 import { PlayerChipGrid } from "@/components/player-chip-grid";
 import { Field, FormMessage } from "@/components/ui";
@@ -45,6 +46,7 @@ export function FinishGameForm({
   startedPlayerIds,
   initialOutcomes,
   initialGregCardPlayerId,
+  initialJoeyOutPlayerIds,
   initialTrumpSuit,
   initialDeckCount,
   initialNotes,
@@ -57,6 +59,7 @@ export function FinishGameForm({
   /** Outcome per player saved so far (e.g. a first-out marked mid-play). */
   initialOutcomes: Record<string, Outcome>;
   initialGregCardPlayerId: string;
+  initialJoeyOutPlayerIds: string[];
   initialTrumpSuit: string;
   initialDeckCount: string;
   initialNotes: string;
@@ -87,6 +90,7 @@ export function FinishGameForm({
         displayName: p.display_name,
         selected: started.has(p.id),
         outcome: initialOutcomes[p.id] ?? ("none" as const),
+        joeyOut: initialJoeyOutPlayerIds.includes(p.id),
       })),
     },
   });
@@ -133,6 +137,9 @@ export function FinishGameForm({
     assignOutcome(current, i, role).forEach((outcome, j) => {
       if (outcome !== current[j]) {
         setValue(`rows.${j}.outcome`, outcome, { shouldDirty: true });
+        if (outcome === "durak") {
+          setValue(`rows.${j}.joeyOut`, false, { shouldDirty: true });
+        }
       }
     });
   };
@@ -218,6 +225,7 @@ export function FinishGameForm({
               <input type="hidden" {...register(`rows.${i}.displayName`)} />
               <input type="checkbox" {...register(`rows.${i}.selected`)} />
               <input type="hidden" {...register(`rows.${i}.outcome`)} />
+              <input type="checkbox" {...register(`rows.${i}.joeyOut`)} />
             </span>
           ))}
         </div>
@@ -253,19 +261,31 @@ export function FinishGameForm({
                   value={rows[i]?.outcome ?? "none"}
                   onSelect={(role) => selectOutcome(i, role)}
                 />
-                <GregCardToggle
-                  name={fields[i].displayName}
-                  active={gregCardPlayerId === fields[i].playerId}
-                  onToggle={() =>
-                    setValue(
-                      "gregCardPlayerId",
-                      gregCardPlayerId === fields[i].playerId
-                        ? ""
-                        : fields[i].playerId,
-                      { shouldDirty: true },
-                    )
-                  }
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <GregCardToggle
+                    name={fields[i].displayName}
+                    active={gregCardPlayerId === fields[i].playerId}
+                    onToggle={() =>
+                      setValue(
+                        "gregCardPlayerId",
+                        gregCardPlayerId === fields[i].playerId
+                          ? ""
+                          : fields[i].playerId,
+                        { shouldDirty: true },
+                      )
+                    }
+                  />
+                  <JoeyOutToggle
+                    name={fields[i].displayName}
+                    active={!!rows[i]?.joeyOut && rows[i]?.outcome !== "durak"}
+                    disabled={rows[i]?.outcome === "durak"}
+                    onToggle={() =>
+                      setValue(`rows.${i}.joeyOut`, !rows[i]?.joeyOut, {
+                        shouldDirty: true,
+                      })
+                    }
+                  />
+                </div>
               </li>
             ))}
           </ul>
@@ -282,6 +302,7 @@ export function FinishGameForm({
               displayName: player.display_name,
               selected: true,
               outcome: "none",
+              joeyOut: false,
             });
           }}
         />

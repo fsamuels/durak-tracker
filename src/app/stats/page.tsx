@@ -26,6 +26,7 @@ import {
   formatDuration,
   gregCardLeaders,
   groupStatsSchema,
+  joeyOutLeaders,
   parseWindow,
   rate,
   WINDOW_LABELS,
@@ -59,6 +60,7 @@ export default async function GroupStatsPage({
   const champion = stats ? durakChampion(stats.players) : null;
 
   const gregLeaders = stats ? gregCardLeaders(stats.players) : [];
+  const joeyLeaders = stats ? joeyOutLeaders(stats.players) : [];
 
   return (
     <PageShell>
@@ -198,6 +200,36 @@ export default async function GroupStatsPage({
                 caption={`most Greg cards (${gregLeaders[0].greg_card_count})`}
               />
             )}
+            {joeyLeaders.length > 0 && (
+              <HighlightCard
+                className="col-span-2"
+                media={
+                  <div className="flex shrink-0 -space-x-2">
+                    {joeyLeaders.map((p) => (
+                      <Avatar
+                        key={p.player_id}
+                        src={avatars.get(p.player_id)}
+                        name={p.display_name}
+                        size="lg"
+                        className="ring-2 ring-[var(--background)]"
+                      />
+                    ))}
+                  </div>
+                }
+                title={joeyLeaders.map((p, i) => (
+                  <span key={p.player_id}>
+                    {i > 0 && ", "}
+                    <Link
+                      href={`/stats/players/${p.player_id}`}
+                      className={nameLinkClass}
+                    >
+                      {p.display_name}
+                    </Link>
+                  </span>
+                ))}
+                caption={`most Joey outs (${joeyLeaders[0].joey_out_count})`}
+              />
+            )}
             {stats && stats.greg_tracked_games > 0 && (
               <StatTile
                 label="Greg card holder was durak"
@@ -313,6 +345,12 @@ export default async function GroupStatsPage({
                         {rate(p.greg_card_count, p.greg_tracked_games)}
                         {p.greg_card_count > 0 &&
                           ` · durak with it ${p.greg_durak_count}`}
+                      </p>
+                    )}
+                    {p.joey_tracked_games > 0 && (
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Joey out {p.joey_out_count} ·{" "}
+                        {rate(p.joey_out_count, p.joey_tracked_games)}
                       </p>
                     )}
                   </div>

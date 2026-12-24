@@ -7,6 +7,7 @@ import { formatInTz } from "@/lib/time";
 import { buttonClass, cardClass, cx } from "@/lib/ui";
 import {
   GREG_CARD_LABEL,
+  JOEY_OUT_LABEL,
   TRUMP_SUIT_LABELS,
   type TrumpSuit,
 } from "@/lib/validation/game";
@@ -38,6 +39,10 @@ export function GameList({
           ?.display_name;
         const gregCard = participants.find((gp) => gp.is_greg_card)?.players
           ?.display_name;
+        const joeyOuts = participants
+          .filter((gp) => gp.is_joey_out)
+          .map((gp) => gp.players?.display_name)
+          .filter(Boolean);
         const trump = game.trump_suit
           ? TRUMP_SUIT_LABELS[game.trump_suit as TrumpSuit]
           : null;
@@ -78,6 +83,12 @@ export function GameList({
             {gregCard && (
               <p className="text-xs text-zinc-500">
                 {GREG_CARD_LABEL}: {gregCard}
+              </p>
+            )}
+
+            {joeyOuts.length > 0 && (
+              <p className="text-xs text-zinc-500">
+                {JOEY_OUT_LABEL}: {joeyOuts.join(", ")}
               </p>
             )}
 

@@ -137,6 +137,13 @@ export default async function PlayerStatsPage({
               value={rate(stats.last_out_count, stats.games_played)}
               sub={`${stats.last_out_count} of ${stats.games_played}`}
             />
+            {stats.joey_tracked_games > 0 && (
+              <StatTile
+                label="Joey out"
+                value={rate(stats.joey_out_count, stats.joey_tracked_games)}
+                sub={`${stats.joey_out_count} of ${stats.joey_tracked_games} recorded`}
+              />
+            )}
             {stats.greg_tracked_games > 0 && (
               <StatTile
                 label="Greg card"
@@ -158,7 +165,12 @@ export default async function PlayerStatsPage({
               title={
                 <>
                   Recent form{" "}
-                  <span className="font-normal">(latest first)</span>
+                  <span className="font-normal">
+                    (latest first
+                    {stats.recent_form.some((r) => r.joey_out) &&
+                      " · J = Joey out"}
+                    )
+                  </span>
                 </>
               }
             >
@@ -167,17 +179,28 @@ export default async function PlayerStatsPage({
               <div className="flex flex-wrap gap-1.5">
                 {stats.recent_form.map((r, i) => {
                   const badge = RESULT_BADGE[r.result];
+                  const title = r.joey_out
+                    ? `${RESULT_TITLE[r.result]} · Joey out`
+                    : RESULT_TITLE[r.result];
                   return (
                     <span
                       key={`${r.started_at}-${i}`}
-                      title={RESULT_TITLE[r.result]}
-                      aria-label={RESULT_TITLE[r.result]}
+                      title={title}
+                      aria-label={title}
                       className={cx(
-                        "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
+                        "relative flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
                         badgeToneClass(badge.tone),
                       )}
                     >
                       {badge.label}
+                      {r.joey_out && (
+                        <span
+                          aria-hidden
+                          className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-indigo-600 text-[9px] leading-none text-white"
+                        >
+                          J
+                        </span>
+                      )}
                     </span>
                   );
                 })}

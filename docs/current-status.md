@@ -18,6 +18,19 @@ Living snapshot of what's built. Last updated: 2026-10-28.
 
 ## In progress
 
+### Joey out ✅ (non-milestone)
+
+House rule: out by using up your last cards on a defence.
+
+- **Entry:** a per-player toggle on Finish and Edit, any number per game, disabled
+  for the durak.
+- **Display and stats:** history, game detail, group leader, per-player count and
+  rate, and a "J" marker in recent form. Rates count only games finished since this
+  shipped (or older ones edited to add a Joey out).
+- **Deploy:** apply `20261224010000_joey_out.sql` after the Greg card migration
+  and before the app deploys. Regenerate `database.types.ts` afterwards.
+- **Verified:** same local Postgres method as below.
+
 ### Greg card tracking ✅ (non-milestone)
 
 Records who picked up the last card of the deck (the face-up trump).

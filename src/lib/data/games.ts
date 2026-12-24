@@ -4,7 +4,7 @@ import { zonedDayEndUtc, zonedDayStartUtc } from "@/lib/time";
 /** Columns + embedded players the history list needs. Shared so home and the
  * full history page render identical rows. */
 const HISTORY_SELECT = `id, started_at, ended_at, trump_suit, deck_count, logged_by,
-   game_players ( is_durak, is_greg_card, players ( display_name ) )`;
+   game_players ( is_durak, is_greg_card, is_joey_out, players ( display_name ) )`;
 
 export type GameHistoryParams = {
   groupId: string;
@@ -134,7 +134,7 @@ export async function getGameDetail(groupId: string, gameId: string) {
     .from("games")
     .select(
       `id, started_at, ended_at, trump_suit, deck_count, notes, logged_by,
-       game_players ( player_id, is_durak, is_first_out, is_last_out, is_greg_card, players ( display_name ) )`,
+       game_players ( player_id, is_durak, is_first_out, is_last_out, is_greg_card, is_joey_out, players ( display_name ) )`,
     )
     .eq("id", gameId)
     .eq("group_id", groupId)
@@ -177,7 +177,7 @@ export async function getGameToEdit(groupId: string, gameId: string) {
     .from("games")
     .select(
       `id, started_at, ended_at, trump_suit, deck_count, notes, status, logged_by,
-       game_players ( player_id, is_durak, is_first_out, is_last_out, is_greg_card )`,
+       game_players ( player_id, is_durak, is_first_out, is_last_out, is_greg_card, is_joey_out )`,
     )
     .eq("id", gameId)
     .eq("group_id", groupId)
@@ -204,7 +204,7 @@ export async function getGameToFinish(groupId: string, gameId: string) {
     .from("games")
     .select(
       `id, trump_suit, deck_count, notes, status,
-       game_players ( player_id, is_durak, is_first_out, is_last_out, is_greg_card )`,
+       game_players ( player_id, is_durak, is_first_out, is_last_out, is_greg_card, is_joey_out )`,
     )
     .eq("id", gameId)
     .eq("group_id", groupId)

@@ -130,6 +130,8 @@ describe("groupStatsSchema", () => {
         greg_card_count: 0,
         greg_tracked_games: 0,
         greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
       },
     ],
     player_game_count: { min: 5, max: 10, avg: 7.5 },
@@ -188,6 +190,8 @@ describe("gregCardLeaders", () => {
     greg_card_count,
     greg_tracked_games: 5,
     greg_durak_count: 0,
+    joey_out_count: 0,
+    joey_tracked_games: 0,
   });
 
   it("returns everyone tied for the most", () => {
@@ -216,13 +220,23 @@ describe("playerStatsSchema", () => {
         greg_card_count: 0,
         greg_tracked_games: 0,
         greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
         current_durak_streak: 0,
         longest_durak_streak: 2,
         current_win_streak: 1,
         longest_win_streak: 4,
         recent_form: [
-          { result: "durak", started_at: "2026-06-17T04:00:00.000Z" },
-          { result: "middle", started_at: "2026-06-16T04:00:00.000Z" },
+          {
+            result: "durak",
+            joey_out: false,
+            started_at: "2026-06-17T04:00:00.000Z",
+          },
+          {
+            result: "middle",
+            joey_out: false,
+            started_at: "2026-06-16T04:00:00.000Z",
+          },
         ],
       }).success,
     ).toBe(true);
@@ -238,6 +252,8 @@ describe("playerStatsSchema", () => {
         greg_card_count: 0,
         greg_tracked_games: 0,
         greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
         current_durak_streak: 0,
         longest_durak_streak: 0,
         current_win_streak: 0,
@@ -257,11 +273,19 @@ describe("playerStatsSchema", () => {
         greg_card_count: 0,
         greg_tracked_games: 0,
         greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
         current_durak_streak: 0,
         longest_durak_streak: 0,
         current_win_streak: 0,
         longest_win_streak: 0,
-        recent_form: [{ result: "winner", started_at: "2026-06-17T04:00:00Z" }],
+        recent_form: [
+          {
+            result: "winner",
+            joey_out: false,
+            started_at: "2026-06-17T04:00:00Z",
+          },
+        ],
       }).success,
     ).toBe(false);
   });
