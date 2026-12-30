@@ -233,7 +233,7 @@ export function HighlightCard({
     >
       {media}
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-lg font-semibold tracking-tight text-black dark:text-zinc-50">
+        <span className="break-words text-lg font-semibold tracking-tight text-black dark:text-zinc-50">
           {title}
         </span>
         <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">

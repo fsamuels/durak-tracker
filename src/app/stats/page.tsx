@@ -232,6 +232,7 @@ export default async function GroupStatsPage({
             )}
             {stats && stats.greg_tracked_games > 0 && (
               <StatTile
+                className="col-span-2"
                 label="Greg card holder was durak"
                 value={rate(stats.greg_durak_games, stats.greg_tracked_games)}
                 sub={`${stats.greg_durak_games} of ${stats.greg_tracked_games}`}
