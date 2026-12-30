@@ -1,6 +1,6 @@
 # Current Status
 
-Living snapshot of what's built. Last updated: 2026-10-28.
+Living snapshot of what's built. Last updated: 2026-12-29.
 
 - **Live app:** https://durak-tracker.vercel.app
 - **Repo:** https://github.com/fsamuels/durak-tracker
@@ -1054,6 +1054,18 @@ problem, suggested approach, and the files involved. See
     called `revalidatePath("/account")`, so a stale name could linger on
     `/`, `/games`, `/stats`, `/players` until those routes revalidated on their
     own. Both display-name actions now call `revalidatePath("/", "layout")`.
+- **Fixed: write paths open to direct API calls.** A security review found that any group
+  member could bypass the server actions and call PostgREST directly to delete or
+  rewrite completed games, take over another member's player, forge claim links across
+  groups, or rejoin after being removed. Fixed in
+  `20261229120000_harden_write_paths.sql`; see
+  [Column grants and state rules](architecture.md#column-grants-and-state-rules). The
+  same change adds security headers, length limits, provider-sourced avatars, and stops
+  returning claim tokens to the admin page. **Verified** by replaying each attack and
+  the normal game, claim, stats and admin flows as `authenticated` against a throwaway
+  Postgres (PGlite) built from the migrations.
+  Applied to production 2026-12-30 and types regenerated. The Supabase CLI v3 targets a
+  local stack by default, so the documented commands now pass `--remote`.
 - **Added: games-played count on the Players page.** Each row on `/players` now
   shows the player's completed-games count under their name, fetched via the
   existing `group_roster` RPC (same completed-games definition the picker
