@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   rate,
   formatDuration,
+  gregCardLeaders,
   groupStatsSchema,
   headToHeadSchema,
   parseWindow,
@@ -18,6 +19,8 @@ function makeStats(overrides: Partial<GroupStats> = {}): GroupStats {
     avg_duration_seconds: null,
     longest_game_seconds: null,
     shortest_game_seconds: null,
+    greg_tracked_games: 0,
+    greg_durak_games: 0,
     trump_frequency: [],
     players: [],
     player_game_count: null,
@@ -113,6 +116,8 @@ describe("groupStatsSchema", () => {
     avg_duration_seconds: 1800,
     longest_game_seconds: 3000,
     shortest_game_seconds: 600,
+    greg_tracked_games: 4,
+    greg_durak_games: 1,
     trump_frequency: [{ suit: "hearts", count: 3 }],
     players: [
       {
@@ -122,6 +127,11 @@ describe("groupStatsSchema", () => {
         durak_count: 2,
         first_out_count: 3,
         last_out_count: 1,
+        greg_card_count: 0,
+        greg_tracked_games: 0,
+        greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
       },
     ],
     player_game_count: { min: 5, max: 10, avg: 7.5 },
@@ -169,6 +179,36 @@ describe("groupStatsSchema", () => {
   });
 });
 
+describe("gregCardLeaders", () => {
+  const line = (display_name: string, greg_card_count: number) => ({
+    player_id: "a0000000-0000-0000-0000-000000000001",
+    display_name,
+    games_played: 5,
+    durak_count: 0,
+    first_out_count: 0,
+    last_out_count: 0,
+    greg_card_count,
+    greg_tracked_games: 5,
+    greg_durak_count: 0,
+    joey_out_count: 0,
+    joey_tracked_games: 0,
+  });
+
+  it("returns everyone tied for the most", () => {
+    const leaders = gregCardLeaders([
+      line("Ann", 2),
+      line("Bob", 1),
+      line("Cy", 2),
+    ]);
+    expect(leaders.map((p) => p.display_name)).toEqual(["Ann", "Cy"]);
+  });
+
+  it("is empty when nobody has one", () => {
+    expect(gregCardLeaders([line("Ann", 0)])).toEqual([]);
+    expect(gregCardLeaders([])).toEqual([]);
+  });
+});
+
 describe("playerStatsSchema", () => {
   it("parses integer streak fields and recent form", () => {
     expect(
@@ -177,13 +217,26 @@ describe("playerStatsSchema", () => {
         durak_count: 2,
         first_out_count: 3,
         last_out_count: 1,
+        greg_card_count: 0,
+        greg_tracked_games: 0,
+        greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
         current_durak_streak: 0,
         longest_durak_streak: 2,
         current_win_streak: 1,
         longest_win_streak: 4,
         recent_form: [
-          { result: "durak", started_at: "2026-06-17T04:00:00.000Z" },
-          { result: "middle", started_at: "2026-06-16T04:00:00.000Z" },
+          {
+            result: "durak",
+            joey_out: false,
+            started_at: "2026-06-17T04:00:00.000Z",
+          },
+          {
+            result: "middle",
+            joey_out: false,
+            started_at: "2026-06-16T04:00:00.000Z",
+          },
         ],
       }).success,
     ).toBe(true);
@@ -196,6 +249,11 @@ describe("playerStatsSchema", () => {
         durak_count: 0,
         first_out_count: 0,
         last_out_count: 0,
+        greg_card_count: 0,
+        greg_tracked_games: 0,
+        greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
         current_durak_streak: 0,
         longest_durak_streak: 0,
         current_win_streak: 0,
@@ -212,11 +270,22 @@ describe("playerStatsSchema", () => {
         durak_count: 0,
         first_out_count: 0,
         last_out_count: 0,
+        greg_card_count: 0,
+        greg_tracked_games: 0,
+        greg_durak_count: 0,
+        joey_out_count: 0,
+        joey_tracked_games: 0,
         current_durak_streak: 0,
         longest_durak_streak: 0,
         current_win_streak: 0,
         longest_win_streak: 0,
-        recent_form: [{ result: "winner", started_at: "2026-06-17T04:00:00Z" }],
+        recent_form: [
+          {
+            result: "winner",
+            joey_out: false,
+            started_at: "2026-06-17T04:00:00Z",
+          },
+        ],
       }).success,
     ).toBe(false);
   });

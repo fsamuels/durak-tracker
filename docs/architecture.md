@@ -55,7 +55,7 @@ Enums: `trump_suit = ('hearts','diamonds','clubs','spades')`;
 | `group_members` | Who belongs to a group          | PK `(group_id, user_id)`; `role ∈ {owner, member}`                                                                                                                                                                   |
 | `players`       | Anyone who can appear in a game | `group_id`-scoped; `auth_user_id` null ⇒ guest                                                                                                                                                                       |
 | `games`         | One played game                 | `status` (`in_progress`\|`completed`, default `in_progress`); `started_at` (stamped at start), optional `ended_at` (stamped at finish)/`trump_suit`/`deck_count`/`notes`/`metrics` jsonb; `logged_by` → `auth.users` |
-| `game_players`  | One row per player per game     | PK `(game_id, player_id)`; `is_durak`/`is_first_out`/`is_last_out`                                                                                                                                                   |
+| `game_players`  | One row per player per game     | PK `(game_id, player_id)`; `is_durak`/`is_first_out`/`is_last_out`/`is_greg_card`/`is_joey_out`                                                                                                                      |
 | `player_claims` | Single-use guest-claim links    | `token` PK; `group_id`, `player_id`, `created_by`; `expires_at` (default now + 7 days); `claimed_by`/`claimed_at` null until redeemed (M10)                                                                          |
 
 `games` also carries a nullable **`deleted_at`** (soft delete; added with edit/delete,
@@ -460,6 +460,36 @@ The `group_stats` `players` array is still ordered by **raw durak count** (the h
 depends on that). The group leaderboard re-sorts a copy by durak _rate_ client-side and
 derives the lowest-rate "champion" (`durakChampion`, min 3 games) in
 [`src/lib/validation/stats.ts`](../src/lib/validation/stats.ts).
+
+### The Greg card — `game_players.is_greg_card`
+
+Defined in [`supabase/migrations/20261230220000_greg_card.sql`](../supabase/migrations/20261230220000_greg_card.sql).
+Records who drew the last card of the deck (the face-up trump). It is optional, at
+most one per game (partial unique index), and **not** an outcome: its holder may also
+be the durak, first out or last out, so it stays outside the one-role CHECK.
+`update_game`, `finish_game` and `edit_completed_game` read `is_greg_card` from each
+participant. All three now clear every flag on the game's rows before upserting,
+because the partial unique indexes are checked row by row and moving a role between
+players could otherwise fail with a duplicate key.
+
+`group_stats` / `player_stats` return `greg_card_count`, `greg_tracked_games` and
+`greg_durak_count`. **Tracked** games (someone was recorded as holding the card) are
+the denominator for rates, so games logged without it don't dilute them.
+
+### Joey out — `game_players.is_joey_out`
+
+Defined in [`supabase/migrations/20261230220100_joey_out.sql`](../supabase/migrations/20261230220100_joey_out.sql).
+A house rule: a player who uses up their last cards defending is out immediately.
+It records _how_ someone went out, so it accompanies first/last out, any number of
+players can have it, and a CHECK keeps it off the durak.
+
+An unmarked row can't say whether nobody did it or nobody was recording, so
+`games.joey_out_tracked` does. Existing games are `false`; `finish_game` sets it when
+the participants carry the `is_joey_out` key, so a game finished by an app version
+without the feature stays untracked. Editing never changes the flag. The stats RPCs
+count a game as tracked (`joey_tracked_games`, the rate denominator) if the flag is set
+**or** the game has a Joey out, so adding one to an older game counts it and removing
+it again uncounts it. `recent_form` entries carry `joey_out`.
 
 ## PWA & app shell (M11)
 

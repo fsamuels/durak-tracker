@@ -77,6 +77,8 @@ export async function editGameAction(
       is_durak: p.isDurak,
       is_first_out: p.isFirstOut,
       is_last_out: p.isLastOut,
+      is_greg_card: p.isGregCard,
+      is_joey_out: p.isJoeyOut,
     })),
     p_started_at: startedAt,
     p_ended_at: endedAt,

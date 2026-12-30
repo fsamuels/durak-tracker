@@ -65,6 +65,12 @@ export default async function EditGamePage({
         players={players}
         startedPlayerIds={startedPlayerIds}
         initialOutcomes={initialOutcomes}
+        initialGregCardPlayerId={
+          gamePlayers.find((gp) => gp.is_greg_card)?.player_id ?? ""
+        }
+        initialJoeyOutPlayerIds={gamePlayers
+          .filter((gp) => gp.is_joey_out)
+          .map((gp) => gp.player_id)}
         initialTrumpSuit={game.trump_suit ?? ""}
         initialDeckCount={
           game.deck_count != null ? String(game.deck_count) : ""

@@ -56,6 +56,54 @@ describe("GameList", () => {
     expect(screen.getByText(/⏱/)).toBeInTheDocument();
   });
 
+  it("names the Greg card holder only when one is recorded", () => {
+    const { rerender } = render(
+      <GameList
+        games={[makeGame()]}
+        timezone="America/New_York"
+        emptyState={<li>none</li>}
+      />,
+    );
+    expect(screen.queryByText(/Greg card/)).not.toBeInTheDocument();
+
+    rerender(
+      <GameList
+        games={[
+          makeGame({
+            game_players: [
+              {
+                is_durak: true,
+                is_greg_card: true,
+                players: { display_name: "Blair" },
+              },
+            ] as unknown as GameHistoryGame["game_players"],
+          }),
+        ]}
+        timezone="America/New_York"
+        emptyState={<li>none</li>}
+      />,
+    );
+    expect(screen.getByText("Greg card: Blair")).toBeInTheDocument();
+  });
+
+  it("lists every Joey out", () => {
+    render(
+      <GameList
+        games={[
+          makeGame({
+            game_players: [
+              { is_joey_out: true, players: { display_name: "Blair" } },
+              { is_joey_out: true, players: { display_name: "Casey" } },
+            ] as unknown as GameHistoryGame["game_players"],
+          }),
+        ]}
+        timezone="America/New_York"
+        emptyState={<li>none</li>}
+      />,
+    );
+    expect(screen.getByText("Joey out: Blair, Casey")).toBeInTheDocument();
+  });
+
   it("renders the empty state when there are no games", () => {
     render(
       <GameList
