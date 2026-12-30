@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5";
+    PostgrestVersion: "17.1";
   };
   graphql_public: {
     Tables: {
@@ -44,6 +44,8 @@ export type Database = {
           game_id: string;
           is_durak: boolean;
           is_first_out: boolean;
+          is_greg_card: boolean;
+          is_joey_out: boolean;
           is_last_out: boolean;
           player_id: string;
         };
@@ -52,6 +54,8 @@ export type Database = {
           game_id: string;
           is_durak?: boolean;
           is_first_out?: boolean;
+          is_greg_card?: boolean;
+          is_joey_out?: boolean;
           is_last_out?: boolean;
           player_id: string;
         };
@@ -59,6 +63,8 @@ export type Database = {
           game_id?: string;
           is_durak?: boolean;
           is_first_out?: boolean;
+          is_greg_card?: boolean;
+          is_joey_out?: boolean;
           is_last_out?: boolean;
           player_id?: string;
         };
@@ -87,6 +93,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -103,6 +110,7 @@ export type Database = {
           ended_at?: string | null;
           group_id: string;
           id?: string;
+          joey_out_tracked?: boolean;
           logged_by: string;
           metrics?: Json | null;
           notes?: string | null;
@@ -118,6 +126,7 @@ export type Database = {
           ended_at?: string | null;
           group_id?: string;
           id?: string;
+          joey_out_tracked?: boolean;
           logged_by?: string;
           metrics?: Json | null;
           notes?: string | null;
@@ -435,6 +444,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -465,6 +475,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -541,6 +552,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -576,6 +588,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;
@@ -606,6 +619,7 @@ export type Database = {
           ended_at: string | null;
           group_id: string;
           id: string;
+          joey_out_tracked: boolean;
           logged_by: string;
           metrics: Json | null;
           notes: string | null;

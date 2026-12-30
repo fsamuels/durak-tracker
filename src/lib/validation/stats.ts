@@ -21,6 +21,13 @@ const playerLine = z.object({
   durak_count: z.number().int(),
   first_out_count: z.number().int(),
   last_out_count: z.number().int(),
+  greg_card_count: z.number().int(),
+  /** Games this player was in where the Greg card was recorded. */
+  greg_tracked_games: z.number().int(),
+  greg_durak_count: z.number().int(),
+  joey_out_count: z.number().int(),
+  /** Games this player was in where Joey outs were being recorded. */
+  joey_tracked_games: z.number().int(),
 });
 
 export type GroupPlayerLine = z.infer<typeof playerLine>;
@@ -31,6 +38,8 @@ export const groupStatsSchema = z.object({
   avg_duration_seconds: z.number().nullable(),
   longest_game_seconds: z.number().nullable(),
   shortest_game_seconds: z.number().nullable(),
+  greg_tracked_games: z.number().int(),
+  greg_durak_games: z.number().int(),
   trump_frequency: z.array(
     z.object({ suit: z.enum(TRUMP_SUITS), count: z.number().int() }),
   ),
@@ -78,6 +87,11 @@ export const playerStatsSchema = z.object({
   durak_count: z.number().int(),
   first_out_count: z.number().int(),
   last_out_count: z.number().int(),
+  greg_card_count: z.number().int(),
+  greg_tracked_games: z.number().int(),
+  greg_durak_count: z.number().int(),
+  joey_out_count: z.number().int(),
+  joey_tracked_games: z.number().int(),
   current_durak_streak: z.number().int(),
   longest_durak_streak: z.number().int(),
   current_win_streak: z.number().int(),
@@ -85,6 +99,7 @@ export const playerStatsSchema = z.object({
   recent_form: z.array(
     z.object({
       result: z.enum(GAME_RESULTS),
+      joey_out: z.boolean(),
       started_at: z.string(),
     }),
   ),
@@ -185,6 +200,24 @@ export function durakChampion(
       ? p
       : best,
   );
+}
+
+/** Everyone tied for the most Greg cards; empty when none are recorded. */
+export function gregCardLeaders(players: GroupPlayerLine[]): GroupPlayerLine[] {
+  return leadersBy(players, "greg_card_count");
+}
+
+/** Everyone tied for the most Joey outs; empty when none are recorded. */
+export function joeyOutLeaders(players: GroupPlayerLine[]): GroupPlayerLine[] {
+  return leadersBy(players, "joey_out_count");
+}
+
+function leadersBy(
+  players: GroupPlayerLine[],
+  key: "greg_card_count" | "joey_out_count",
+): GroupPlayerLine[] {
+  const max = Math.max(0, ...players.map((p) => p[key]));
+  return max === 0 ? [] : players.filter((p) => p[key] === max);
 }
 
 /** Format a count / total as a percentage string, e.g. `33%`. `0` games → `—`. */

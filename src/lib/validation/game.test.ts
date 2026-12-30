@@ -102,7 +102,12 @@ describe("inProgressOutcomeError", () => {
 });
 
 describe("startGameFormSchema", () => {
-  const base = { trumpSuit: "", deckCount: "", notes: "" };
+  const base = {
+    trumpSuit: "",
+    deckCount: "",
+    notes: "",
+    gregCardPlayerId: "",
+  };
 
   it("requires at least one selected player", () => {
     const r = startGameFormSchema.safeParse({
@@ -179,11 +184,22 @@ describe("startGamePayloadSchema", () => {
 });
 
 describe("finishGameFormSchema", () => {
-  const base = { trumpSuit: "", deckCount: "", notes: "" };
+  const base = {
+    trumpSuit: "",
+    deckCount: "",
+    notes: "",
+    gregCardPlayerId: "",
+  };
   const row = (
     playerId: string,
     outcome: "none" | "durak" | "first_out" | "last_out",
-  ) => ({ playerId, displayName: playerId, selected: true, outcome });
+  ) => ({
+    playerId,
+    displayName: playerId,
+    selected: true,
+    outcome,
+    joeyOut: false,
+  });
 
   it("accepts three selected players with exactly one durak", () => {
     const r = finishGameFormSchema.safeParse({
@@ -232,29 +248,49 @@ describe("row -> participant helpers", () => {
   });
 
   it("finishRowsToParticipants maps outcomes to boolean flags", () => {
-    const result = finishRowsToParticipants([
+    const result = finishRowsToParticipants(
+      [
+        {
+          playerId: GUID_A,
+          displayName: "Ann",
+          selected: true,
+          outcome: "durak",
+          joeyOut: false,
+        },
+        {
+          playerId: GUID_B,
+          displayName: "Bob",
+          selected: true,
+          outcome: "first_out",
+          joeyOut: false,
+        },
+        {
+          playerId: GUID_C,
+          displayName: "Cy",
+          selected: false,
+          outcome: "last_out",
+          joeyOut: false,
+        },
+      ],
+      GUID_A,
+    );
+    expect(result).toEqual([
       {
         playerId: GUID_A,
-        displayName: "Ann",
-        selected: true,
-        outcome: "durak",
+        isDurak: true,
+        isFirstOut: false,
+        isLastOut: false,
+        isGregCard: true,
+        isJoeyOut: false,
       },
       {
         playerId: GUID_B,
-        displayName: "Bob",
-        selected: true,
-        outcome: "first_out",
+        isDurak: false,
+        isFirstOut: true,
+        isLastOut: false,
+        isGregCard: false,
+        isJoeyOut: false,
       },
-      {
-        playerId: GUID_C,
-        displayName: "Cy",
-        selected: false,
-        outcome: "last_out",
-      },
-    ]);
-    expect(result).toEqual([
-      { playerId: GUID_A, isDurak: true, isFirstOut: false, isLastOut: false },
-      { playerId: GUID_B, isDurak: false, isFirstOut: true, isLastOut: false },
     ]);
   });
 });
@@ -266,12 +302,16 @@ describe("finishGamePayloadSchema", () => {
       isDurak: boolean;
       isFirstOut: boolean;
       isLastOut: boolean;
+      isGregCard: boolean;
+      isJoeyOut: boolean;
     }>,
   ) => ({
     playerId,
     isDurak: false,
     isFirstOut: false,
     isLastOut: false,
+    isGregCard: false,
+    isJoeyOut: false,
     ...flags,
   });
 
@@ -303,11 +343,22 @@ describe("finishGamePayloadSchema", () => {
 });
 
 describe("inProgressGameFormSchema", () => {
-  const base = { trumpSuit: "", deckCount: "", notes: "" };
+  const base = {
+    trumpSuit: "",
+    deckCount: "",
+    notes: "",
+    gregCardPlayerId: "",
+  };
   const row = (
     playerId: string,
     outcome: "none" | "durak" | "first_out" | "last_out",
-  ) => ({ playerId, displayName: playerId, selected: true, outcome });
+  ) => ({
+    playerId,
+    displayName: playerId,
+    selected: true,
+    outcome,
+    joeyOut: false,
+  });
 
   it("accepts a single selected player with no outcome (no durak required)", () => {
     const r = inProgressGameFormSchema.safeParse({
@@ -350,12 +401,16 @@ describe("updateGamePayloadSchema", () => {
       isDurak: boolean;
       isFirstOut: boolean;
       isLastOut: boolean;
+      isGregCard: boolean;
+      isJoeyOut: boolean;
     }>,
   ) => ({
     playerId,
     isDurak: false,
     isFirstOut: false,
     isLastOut: false,
+    isGregCard: false,
+    isJoeyOut: false,
     ...flags,
   });
 
@@ -388,6 +443,51 @@ describe("updateGamePayloadSchema", () => {
         deckCount: null,
         notes: null,
         participants: [],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("lets the durak also hold the Greg card", () => {
+    expect(
+      updateGamePayloadSchema.safeParse({
+        trumpSuit: null,
+        deckCount: null,
+        notes: null,
+        participants: [
+          p(GUID_A, { isDurak: true, isGregCard: true, isJoeyOut: false }),
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("accepts several Joey outs but not on the durak", () => {
+    const parse = (participants: ReturnType<typeof p>[]) =>
+      updateGamePayloadSchema.safeParse({
+        trumpSuit: null,
+        deckCount: null,
+        notes: null,
+        participants,
+      }).success;
+
+    expect(
+      parse([
+        p(GUID_A, { isFirstOut: true, isJoeyOut: true }),
+        p(GUID_B, { isJoeyOut: true }),
+      ]),
+    ).toBe(true);
+    expect(parse([p(GUID_A, { isDurak: true, isJoeyOut: true })])).toBe(false);
+  });
+
+  it("rejects two Greg card holders", () => {
+    expect(
+      updateGamePayloadSchema.safeParse({
+        trumpSuit: null,
+        deckCount: null,
+        notes: null,
+        participants: [
+          p(GUID_A, { isGregCard: true, isJoeyOut: false }),
+          p(GUID_B, { isGregCard: true, isJoeyOut: false }),
+        ],
       }).success,
     ).toBe(false);
   });
