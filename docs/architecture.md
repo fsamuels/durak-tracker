@@ -104,13 +104,31 @@ and scopes rows through `group_members`.
   `group_members`' own RLS. Membership checks are always against `auth.uid()`, so
   they can't be abused to probe other users.
 - **Policy summary:** members can read their groups' rows; group **owners** manage
-  membership and group settings; a game's `logged_by` must equal `auth.uid()` on
-  insert. Games were insert-only in v1; **M8 (two-part logging) adds member
-  `update` on `games` and member `update`/`delete` on `game_players`** so a game can
-  be finished (status flip + roster/outcome reconciliation). This is scoped via the
-  same `is_group_member` / `is_member_of_game` helpers; general-purpose edit/delete
-  of a completed game remains a deferred roadmap item, and the app only mutates
-  through the `start_game` / `finish_game` RPCs.
+  group settings, roles and removals. Any member can update, finish or discard a
+  game in progress; once it is completed, **only its logger** can change it, its
+  roster, or soft-delete it.
+
+### Column grants and state rules
+
+Users hold the anon key and their own JWT, so anyone can call PostgREST directly and
+skip the server actions. A policy that only checks membership therefore lets a member
+write _every_ column of the rows they can see. Defined in
+[`20261229120000_harden_write_paths.sql`](../supabase/migrations/20261229120000_harden_write_paths.sql):
+
+- **Column-level grants** say which columns `authenticated` may write. Identity and
+  ownership columns can't be changed after insert (`group_id`, `games.logged_by`), or
+  can't be written at all (`players.auth_user_id`, `player_claims.expires_at`). Groups, memberships and player links
+  are only created by `SECURITY DEFINER` RPCs. `anon` has no write grants at all.
+  **A new column a client must write needs its own `GRANT`.**
+- **`games_client_update_rules`** (a `BEFORE UPDATE` trigger) covers rules that depend on
+  the previous row, which `WITH CHECK` can't see: a completed game can't be reopened, is
+  editable only by its logger, and can't change once soft-deleted.
+- **`can_edit_game_roster`** applies the same rule to `game_players`, whose policies also
+  require each player to belong to the game's group.
+- **Player names:** members can rename guests and themselves, not other linked members.
+- **Claim links** must match the player's group (composite foreign key), are readable only
+  by their creator, and expire when that person leaves the group.
+- **Length limits** in `src/lib/validation` are mirrored by `CHECK` constraints.
 
 ### Client access & key-exposure model
 
@@ -150,6 +168,13 @@ account-authority views that span the whole system rather than a single group, s
 they can't go through the anon-key + RLS path. Access is gated by `isAdmin` and the
 service-role client is built only in server-only data helpers — see
 [admin.md](./admin.md) for the full authorization and key-handling model.
+
+### Response headers
+
+[`securityHeaders`](../src/lib/security-headers.ts), applied to every route in
+`next.config.ts`, sets a Content-Security-Policy plus anti-framing, `nosniff` and
+referrer headers. Loading a script or calling an API on a new origin means adding it
+there.
 
 ### Why RLS — fit and trade-offs
 
@@ -205,9 +230,8 @@ is left in the DB but unused):
 
 Both are **`SECURITY INVOKER`**, mirroring `log_game`, and `logged_by` is set from
 `auth.uid()` inside `start_game` (never trusted from the client). `finish_game` does
-**not** require the caller to be the original `logged_by` — the `games_update` RLS
-policy only checks group membership, so any group member can finish a game someone
-else started, matching the `InProgressGames` UI which offers the **Finish →** CTA to
+**not** require the caller to be the original `logged_by`, so any group member can
+finish a game someone else started, matching the `InProgressGames` UI which offers the **Finish →** CTA to
 the whole group. (`edit_completed_game` and the soft-delete path are different: they
 keep an explicit `logged_by`-only restriction, since editing/deleting a _completed_
 game's history is still restricted to whoever logged it.) Each RPC does its multi-row
@@ -235,10 +259,11 @@ both flows reuses `addPlayerAction`.
 Defined in [`supabase/migrations/20260620000000_group_player_avatars.sql`](../supabase/migrations/20260620000000_group_player_avatars.sql).
 Authenticated players' profile pictures are shown next to their names (the players
 list, the home "most durak" card, and across the group-stats page). The pictures come
-from each linked auth user's OAuth metadata — Google (and others) store them on
-`auth.users.raw_user_meta_data` as `avatar_url` (some providers use `picture`).
+from each linked user's `auth.identities.identity_data` as `avatar_url` (some providers use
+`picture`). `auth.users.raw_user_meta_data` holds a copy, but users can edit it
+themselves, so it is only used to pick between several linked providers.
 
-`auth.users` isn't readable by the `authenticated` role, so unlike the other group
+The `auth` schema isn't readable by the `authenticated` role, so unlike the other group
 RPCs this one is **`SECURITY DEFINER`**. It stays safe by (a) gating on
 `is_group_member(p_group_id)` in the `WHERE` clause — matching the RLS on `players`,
 so a non-member gets no rows — and (b) returning **only** a `(player_id, avatar_url)`
@@ -453,7 +478,7 @@ demands materialization. Metric _definitions_ live in the
 
 This machine has **no Docker**, so the local Supabase stack / `db reset` is not used.
 
-- **Schema migrations** → `supabase db push` (CLI linked to the remote project;
+- **Schema migrations** → `supabase db push --remote` (CLI linked to the remote project;
   auth token in the CLI keychain via `supabase login`). Migrations live in
   `supabase/migrations/`.
 - **Seed / ad-hoc SQL** → there is no generic remote-SQL CLI command, so use `psql`
@@ -464,7 +489,7 @@ This machine has **no Docker**, so the local Supabase stack / `db reset` is not 
 - `supabase/seed.sql` is wrapped in one `begin; … commit;` so the deferred integrity
   triggers validate at COMMIT, after each game has its players.
 - **Typed client** → after a schema change, regenerate the committed types with
-  `supabase gen types typescript --linked > src/lib/supabase/database.types.ts` so
+  `supabase gen types --lang typescript --remote > src/lib/supabase/database.types.ts` so
   `supabase.from(...)`/`.rpc(...)` stay type-safe.
 
 ## Key decisions (summary)

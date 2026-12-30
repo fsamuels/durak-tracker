@@ -124,7 +124,7 @@ system**, newest first, so an operator can see onboarding state across all group
   expiry (relative, e.g. "Expires in 3 days") or — for claimed links — who redeemed
   it and when.
 - **The token is never returned by the RPC or rendered.** An outstanding link is a
-  live single-use credential; the admin view only needs status, not the secret.
+  live single-use credential, so `claim_id` is a one-way hash of it, used as a list key.
 
 ## Feature: add account to group
 
