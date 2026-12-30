@@ -118,9 +118,11 @@ and scopes rows through `group_members`.
   `update` on `games` and member `update`/`delete` on `game_players`** so a game can
   be finished (status flip + roster/outcome reconciliation), scoped via the same
   `is_group_member` / `is_member_of_game` helpers. `games_update` checks group
-  membership only; the stricter "original logger only" rules for editing and
-  deleting a **completed** game live in `games_soft_delete` and inside
-  `edit_completed_game` (see [Edit and delete](#edit-and-delete-completed-games)).
+  membership only. The stricter "original logger only" rules for editing and
+  deleting a **completed** game are checked in `edit_completed_game` and the delete
+  server action, **not by RLS**: permissive policies are OR'ed, so `games_soft_delete`
+  doesn't narrow `games_update` (see
+  [Edit and delete](#edit-and-delete-completed-games)).
   `games_delete` lets members hard-delete **in-progress** games only (discard).
   `player_claims` allows member `select`/`insert` only; redemption goes through the
   claim RPCs. The app only mutates through RPCs and these narrow policies.
@@ -245,8 +247,10 @@ can be corrected or removed by **whoever logged it** (`logged_by`):
   state at COMMIT). Its `WHERE` clause restricts it to completed, non-deleted games
   with `logged_by = auth.uid()`. This is the screen at `/games/[id]/edit`; times are
   entered in the group's timezone and converted to UTC in the server action.
-- **Soft delete.** `deleted_at` is set directly with an `update` (the `games_soft_delete`
-  policy: logger only, completed games only, not already deleted). Soft-deleted games
+- **Soft delete.** `deleted_at` is set directly with an `update` by the
+  delete server action, which filters to the logger's own completed, not-yet-deleted
+  games. The `games_soft_delete` policy states the same rule but doesn't enforce it,
+  because `games_update` also applies. Soft-deleted games
   disappear from history, detail, and the stats RPCs (`group_stats`, `player_stats`,
   `head_to_head`), but the row is kept as an audit trail. **Known gap:** `group_roster`
   (picker ranking and the Players-page games count) does not yet filter
@@ -254,7 +258,7 @@ can be corrected or removed by **whoever logged it** (`logged_by`):
 - **Why `games_update` no longer checks `logged_by`:** it originally did, which silently
   limited `finish_game` to whoever started the game even though the UI offers **Finish →**
   to every member. Membership is now the only gate on `games_update`; the logger-only
-  rules above are enforced where they apply.
+  rules above are enforced by the RPC and the server action, not the policy.
 
 ### Account claiming — `create_player_claim` / `claim_details` / `claim_player` (M10)
 
