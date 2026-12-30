@@ -391,7 +391,7 @@ derives the lowest-rate "champion" (`durakChampion`, min 3 games) in
 
 ### The Greg card — `game_players.is_greg_card`
 
-Defined in [`supabase/migrations/20261224000000_greg_card.sql`](../supabase/migrations/20261224000000_greg_card.sql).
+Defined in [`supabase/migrations/20261230220000_greg_card.sql`](../supabase/migrations/20261230220000_greg_card.sql).
 Records who drew the last card of the deck (the face-up trump). It is optional, at
 most one per game (partial unique index), and **not** an outcome: its holder may also
 be the durak, first out or last out, so it stays outside the one-role CHECK.
@@ -406,7 +406,7 @@ the denominator for rates, so games logged without it don't dilute them.
 
 ### Joey out — `game_players.is_joey_out`
 
-Defined in [`supabase/migrations/20261224010000_joey_out.sql`](../supabase/migrations/20261224010000_joey_out.sql).
+Defined in [`supabase/migrations/20261230220100_joey_out.sql`](../supabase/migrations/20261230220100_joey_out.sql).
 A house rule: a player who uses up their last cards defending is out immediately.
 It records _how_ someone went out, so it accompanies first/last out, any number of
 players can have it, and a CHECK keeps it off the durak.

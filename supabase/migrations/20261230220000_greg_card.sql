@@ -33,15 +33,12 @@ begin
     raise exception 'must be authenticated' using errcode = '42501';
   end if;
 
-  update games
-  set
-    status     = 'completed',
-    ended_at   = now(),
-    trump_suit = p_trump_suit,
-    deck_count = p_deck_count,
-    notes      = nullif(trim(p_notes), '')
-  where id = p_game_id and status = 'in_progress'
-  returning * into v_game;
+  -- Lock, write the roster, then complete the game last: once it is completed,
+  -- only its logger may touch the roster (see harden_write_paths).
+  select * into v_game
+  from games
+  where id = p_game_id and status = 'in_progress' and deleted_at is null
+  for update;
 
   if not found then
     raise exception 'No in-progress game % to finish', p_game_id
@@ -81,6 +78,16 @@ begin
       select (e ->> 'player_id')::uuid
       from jsonb_array_elements(p_participants) as e
     );
+
+  update games
+  set
+    status     = 'completed',
+    ended_at   = now(),
+    trump_suit = p_trump_suit,
+    deck_count = p_deck_count,
+    notes      = nullif(trim(p_notes), '')
+  where id = v_game.id
+  returning * into v_game;
 
   return v_game;
 end;

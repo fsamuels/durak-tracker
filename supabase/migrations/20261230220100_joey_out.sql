@@ -16,6 +16,9 @@ alter table game_players
 alter table games
   add column joey_out_tracked boolean not null default false;
 
+-- Clients may only write granted columns, and finish_game runs as the caller.
+grant update (joey_out_tracked) on games to authenticated;
+
 -- Roster RPCs: same signatures; each participant may now carry "is_joey_out".
 
 create or replace function finish_game(
@@ -38,21 +41,12 @@ begin
     raise exception 'must be authenticated' using errcode = '42501';
   end if;
 
-  update games
-  set
-    status     = 'completed',
-    -- Only when the client sent the field: an app version that predates it says
-    -- nothing about Joey outs, which must not be stored as "none happened".
-    joey_out_tracked = exists (
-      select 1 from jsonb_array_elements(p_participants) as x
-      where x ? 'is_joey_out'
-    ),
-    ended_at   = now(),
-    trump_suit = p_trump_suit,
-    deck_count = p_deck_count,
-    notes      = nullif(trim(p_notes), '')
-  where id = p_game_id and status = 'in_progress'
-  returning * into v_game;
+  -- Lock, write the roster, then complete the game last: once it is completed,
+  -- only its logger may touch the roster (see harden_write_paths).
+  select * into v_game
+  from games
+  where id = p_game_id and status = 'in_progress' and deleted_at is null
+  for update;
 
   if not found then
     raise exception 'No in-progress game % to finish', p_game_id
@@ -95,6 +89,22 @@ begin
       select (e ->> 'player_id')::uuid
       from jsonb_array_elements(p_participants) as e
     );
+
+  update games
+  set
+    status     = 'completed',
+    -- Only when the client sent the field: an app version that predates it says
+    -- nothing about Joey outs, which must not be stored as "none happened".
+    joey_out_tracked = exists (
+      select 1 from jsonb_array_elements(p_participants) as x
+      where x ? 'is_joey_out'
+    ),
+    ended_at   = now(),
+    trump_suit = p_trump_suit,
+    deck_count = p_deck_count,
+    notes      = nullif(trim(p_notes), '')
+  where id = v_game.id
+  returning * into v_game;
 
   return v_game;
 end;

@@ -27,7 +27,7 @@ House rule: out by using up your last cards on a defence.
 - **Display and stats:** history, game detail, group leader, per-player count and
   rate, and a "J" marker in recent form. Rates count only games finished since this
   shipped (or older ones edited to add a Joey out).
-- **Deploy:** apply `20261224010000_joey_out.sql` after the Greg card migration
+- **Deploy:** apply `20261230220100_joey_out.sql` after the Greg card migration
   and before the app deploys. Regenerate `database.types.ts` afterwards.
 - **Verified:** same local Postgres method as below.
 
@@ -43,7 +43,7 @@ Records who picked up the last card of the deck (the face-up trump).
   games where the card was recorded.
 - **Also fixed:** moving durak / first out / last out to another player on an edit
   or save could fail with a duplicate-key error.
-- **Deploy:** apply `20261224000000_greg_card.sql` (`supabase db push`) **before**
+- **Deploy:** apply `20261230220000_greg_card.sql` (`supabase db push --remote`) **before**
   the app deploys; the new queries need the column.
 - **Verified:** all migrations plus seed on a local Postgres 16 with a stubbed
   `auth` schema, calling the RPCs as `authenticated` under RLS. Not yet run against
@@ -692,7 +692,7 @@ renders only for admins). Groundwork for a future "account authority" role.
 - **Verified:** `pnpm lint` / `format:check` / `test` (126 tests passing) / `build`
   clean. Note: `SUPABASE_SERVICE_ROLE_KEY` must be set in Vercel (already required) for
   the accounts list to load. The `admin_system_stats` migration must be applied
-  (`supabase db push`) and `database.types.ts` regenerated for the overview to load.
+  (`supabase db push --remote`) and `database.types.ts` regenerated for the overview to load.
 
 ### Automated test suite ✅ (non-milestone)
 
@@ -987,7 +987,7 @@ closing off organic/social growth for what's otherwise a public, free tool.
 
 ## Action required (owner)
 
-- [ ] Apply the About page's `get_app_stats` migration (`supabase db push`) and
+- [ ] Apply the About page's `get_app_stats` migration (`supabase db push --remote`) and
       regenerate `database.types.ts`.
 - [ ] 🔐 **SECURITY — rotate the credentials pasted in chat:**
   - [ ] Reset the **database password** (Supabase → Settings → Database → Reset
