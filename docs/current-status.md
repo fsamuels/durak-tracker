@@ -1047,5 +1047,12 @@ problem, suggested approach, and the files involved. See
   says explicitly that it updates the name in every group, and links to
   **Manage group** for a single-group rename.
 
+- **Upgraded: Next.js 16.2.9 → 16.5.3 and vulnerable dependencies.** `pnpm audit
+--prod` went from 42 advisories (5 critical, all in Next.js) to none. `zod`,
+  `recharts`, `vitest` and Tailwind moved to patched in-range releases, and `vite`
+  is now a direct dev dependency so Vitest resolves a patched version. Two moderate
+  `minimatch` advisories remain in ESLint's dev-only dependency tree; clearing them
+  needs a new `typescript-eslint` release.
+
 - All secrets live in **gitignored `.env.local`**; `.env.example` is the committed
   template. Supabase auth token lives in the CLI keychain, not in any file.
