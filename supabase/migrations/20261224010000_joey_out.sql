@@ -9,8 +9,10 @@ alter table game_players
     check (not (is_durak and is_joey_out));
 
 -- "No Joey outs" and "not recorded" look the same on a row, so games carry a
--- flag saying whether it was being recorded. It is false for every game that
--- already exists, and only tracked games count toward rates.
+-- flag saying whether it was being recorded when the game was finished. It is
+-- false for every game that already exists. Rates count games that have the flag
+-- or have a Joey out on them (an older game edited to add one); the second part
+-- is derived in the stats RPCs, so undoing such an edit undoes its effect.
 alter table games
   add column joey_out_tracked boolean not null default false;
 
@@ -39,7 +41,12 @@ begin
   update games
   set
     status     = 'completed',
-    joey_out_tracked = true,
+    -- Only when the client sent the field: an app version that predates it says
+    -- nothing about Joey outs, which must not be stored as "none happened".
+    joey_out_tracked = exists (
+      select 1 from jsonb_array_elements(p_participants) as x
+      where x ? 'is_joey_out'
+    ),
     ended_at   = now(),
     trump_suit = p_trump_suit,
     deck_count = p_deck_count,
@@ -197,11 +204,7 @@ begin
     trump_suit = p_trump_suit,
     deck_count = p_deck_count,
     notes      = nullif(trim(p_notes), ''),
-    updated_at = now(),
-    joey_out_tracked = joey_out_tracked or exists (
-      select 1 from jsonb_array_elements(p_participants) as x
-      where coalesce((x ->> 'is_joey_out')::boolean, false)
-    )
+    updated_at = now()
   where id = p_game_id
     and status = 'completed'
     and deleted_at is null
@@ -277,7 +280,11 @@ as $$
     where gr.id = p_group_id
   ),
   g as (
-    select id, started_at, ended_at, trump_suit, joey_out_tracked
+    select id, started_at, ended_at, trump_suit,
+      joey_out_tracked or exists (
+        select 1 from game_players x
+        where x.game_id = games.id and x.is_joey_out
+      ) as joey_out_tracked
     from games, win
     where group_id = p_group_id
       and status = 'completed'
@@ -448,7 +455,10 @@ as $$
       gp.is_last_out,
       gp.is_greg_card,
       gp.is_joey_out,
-      g.joey_out_tracked,
+      g.joey_out_tracked or exists (
+        select 1 from game_players x
+        where x.game_id = g.id and x.is_joey_out
+      ) as joey_out_tracked,
       exists (
         select 1 from game_players x
         where x.game_id = g.id and x.is_greg_card

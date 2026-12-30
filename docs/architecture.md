@@ -387,10 +387,12 @@ It records _how_ someone went out, so it accompanies first/last out, any number 
 players can have it, and a CHECK keeps it off the durak.
 
 An unmarked row can't say whether nobody did it or nobody was recording, so
-`games.joey_out_tracked` does. Existing games are `false`; `finish_game` sets it,
-and `edit_completed_game` sets it on an older game only when the edit records a
-Joey out. Rates divide by tracked games (`joey_tracked_games` in the stats RPCs),
-and `recent_form` entries carry `joey_out`.
+`games.joey_out_tracked` does. Existing games are `false`; `finish_game` sets it when
+the participants carry the `is_joey_out` key, so a game finished by an app version
+without the feature stays untracked. Editing never changes the flag. The stats RPCs
+count a game as tracked (`joey_tracked_games`, the rate denominator) if the flag is set
+**or** the game has a Joey out, so adding one to an older game counts it and removing
+it again uncounts it. `recent_form` entries carry `joey_out`.
 
 ## PWA & app shell (M11)
 
