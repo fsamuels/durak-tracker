@@ -5,6 +5,8 @@ import { useActionState, useEffect, useRef } from "react";
 import { createGroupAction, type CreateGroupState } from "@/app/actions";
 import { Field, FormMessage } from "@/components/ui";
 import { buttonClass, cx, inputClass } from "@/lib/ui";
+import { MAX_GROUP_NAME } from "@/lib/validation/group";
+import { MAX_PLAYER_NAME } from "@/lib/validation/player";
 
 const initialState: CreateGroupState = { error: null };
 
@@ -54,6 +56,7 @@ export function CreateGroupForm({
         <input
           name="name"
           required
+          maxLength={MAX_GROUP_NAME}
           autoFocus={autoFocus}
           placeholder="Friday night cards"
           className={inputClass}
@@ -64,6 +67,7 @@ export function CreateGroupForm({
         <input
           name="display_name"
           defaultValue={defaultDisplayName}
+          maxLength={MAX_PLAYER_NAME}
           placeholder="What should the group call you?"
           className={inputClass}
         />

@@ -47,8 +47,8 @@ export type AdminClaimStatus = "valid" | "expired" | "claimed";
 
 /** One claim link as seen by an admin, across every group. */
 export type AdminPlayerClaim = {
-  /** Stable id (the claim token) — used only as a list key, never displayed:
-   * an unredeemed token is a live single-use credential. */
+  /** Stable list key: a one-way hash of the claim token, never the token itself
+   * (an unredeemed token is a live single-use credential). */
   id: string;
   status: AdminClaimStatus;
   groupName: string;
