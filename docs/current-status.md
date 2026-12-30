@@ -1032,6 +1032,8 @@ problem, suggested approach, and the files involved. See
   returning claim tokens to the admin page. **Verified** by replaying each attack and
   the normal game, claim, stats and admin flows as `authenticated` against a throwaway
   Postgres (PGlite) built from the migrations.
+  Applied to production 2026-12-30 and types regenerated. The Supabase CLI v3 targets a
+  local stack by default, so the documented commands now pass `--remote`.
 - **Added: games-played count on the Players page.** Each row on `/players` now
   shows the player's completed-games count under their name, fetched via the
   existing `group_roster` RPC (same completed-games definition the picker

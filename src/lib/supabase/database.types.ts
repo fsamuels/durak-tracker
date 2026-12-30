@@ -47,6 +47,7 @@ export type Database = {
           is_last_out: boolean;
           player_id: string;
         };
+        ComputedFields: never;
         Insert: {
           game_id: string;
           is_durak?: boolean;
@@ -94,6 +95,7 @@ export type Database = {
           trump_suit: Database["public"]["Enums"]["trump_suit"] | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           deck_count?: number | null;
@@ -141,6 +143,7 @@ export type Database = {
           role: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           group_id: string;
           joined_at?: string;
@@ -172,6 +175,7 @@ export type Database = {
           timezone: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by: string;
@@ -201,6 +205,7 @@ export type Database = {
           player_id: string;
           token: string;
         };
+        ComputedFields: never;
         Insert: {
           claimed_at?: string | null;
           claimed_by?: string | null;
@@ -230,11 +235,11 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "player_claims_player_id_fkey";
-            columns: ["player_id"];
+            foreignKeyName: "player_claims_player_id_group_id_fkey";
+            columns: ["player_id", "group_id"];
             isOneToOne: false;
             referencedRelation: "players";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "group_id"];
           },
         ];
       };
@@ -247,6 +252,7 @@ export type Database = {
           id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           auth_user_id?: string | null;
           created_at?: string;
@@ -301,7 +307,7 @@ export type Database = {
         };
       };
       admin_list_external_accounts: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           identity_data: Json;
           last_sign_in_at: string;
@@ -312,7 +318,7 @@ export type Database = {
         }[];
       };
       admin_list_player_claims: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           claim_id: string;
           claimed_at: string;
@@ -328,7 +334,7 @@ export type Database = {
         }[];
       };
       admin_system_stats: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active_groups_7d: number;
           completed_games: number;
@@ -344,6 +350,7 @@ export type Database = {
           total_users: number;
         }[];
       };
+      can_edit_game_roster: { Args: { p_game_id: string }; Returns: boolean };
       check_game_player_integrity: {
         Args: { p_game_id: string };
         Returns: undefined;
@@ -474,7 +481,7 @@ export type Database = {
         };
       };
       get_app_stats: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           accounts: number;
           clubs_games: number;
@@ -549,7 +556,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      most_played_group: { Args: never; Returns: string };
+      most_played_group: { Args: Record<PropertyKey, never>; Returns: string };
       player_stats: {
         Args: { p_group_id: string; p_player_id: string; p_window?: string };
         Returns: Json;

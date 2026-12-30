@@ -478,7 +478,7 @@ demands materialization. Metric _definitions_ live in the
 
 This machine has **no Docker**, so the local Supabase stack / `db reset` is not used.
 
-- **Schema migrations** → `supabase db push` (CLI linked to the remote project;
+- **Schema migrations** → `supabase db push --remote` (CLI linked to the remote project;
   auth token in the CLI keychain via `supabase login`). Migrations live in
   `supabase/migrations/`.
 - **Seed / ad-hoc SQL** → there is no generic remote-SQL CLI command, so use `psql`
@@ -489,7 +489,7 @@ This machine has **no Docker**, so the local Supabase stack / `db reset` is not 
 - `supabase/seed.sql` is wrapped in one `begin; … commit;` so the deferred integrity
   triggers validate at COMMIT, after each game has its players.
 - **Typed client** → after a schema change, regenerate the committed types with
-  `supabase gen types typescript --linked > src/lib/supabase/database.types.ts` so
+  `supabase gen types --lang typescript --remote > src/lib/supabase/database.types.ts` so
   `supabase.from(...)`/`.rpc(...)` stay type-safe.
 
 ## Key decisions (summary)

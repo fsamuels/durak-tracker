@@ -104,7 +104,7 @@ Schema lives in `supabase/migrations/`; sample data in `supabase/seed.sql`.
 ```bash
 supabase login                       # one-time, uses a personal access token
 supabase link --project-ref <ref>    # link to the remote project
-supabase db push                     # apply migrations to the remote DB
+supabase db push --remote            # apply migrations to the remote DB
 ```
 
 Seeding (and ad-hoc SQL) runs through `psql` over the IPv4 session pooler — see
