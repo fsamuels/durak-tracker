@@ -116,8 +116,8 @@ write _every_ column of the rows they can see. Defined in
 [`20261229120000_harden_write_paths.sql`](../supabase/migrations/20261229120000_harden_write_paths.sql):
 
 - **Column-level grants** say which columns `authenticated` may write. Identity and
-  ownership columns are never writable: `players.auth_user_id`, `*.group_id`,
-  `games.logged_by`, `player_claims.expires_at`. Groups, memberships and player links
+  ownership columns can't be changed after insert (`group_id`, `games.logged_by`), or
+  can't be written at all (`players.auth_user_id`, `player_claims.expires_at`). Groups, memberships and player links
   are only created by `SECURITY DEFINER` RPCs. `anon` has no write grants at all.
   **A new column a client must write needs its own `GRANT`.**
 - **`games_client_update_rules`** (a `BEFORE UPDATE` trigger) covers rules that depend on
