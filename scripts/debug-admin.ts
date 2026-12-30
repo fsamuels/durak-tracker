@@ -20,10 +20,7 @@ if (!url || !serviceRoleKey) {
 }
 
 console.log("Supabase URL:", url);
-console.log(
-  "Service role key:",
-  serviceRoleKey.slice(0, 20) + "..." + serviceRoleKey.slice(-6),
-);
+console.log("Service role key: set");
 
 const supabase = createClient(url, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },

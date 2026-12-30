@@ -1,6 +1,6 @@
 # Current Status
 
-Living snapshot of what's built. Last updated: 2026-10-21.
+Living snapshot of what's built. Last updated: 2026-12-29.
 
 - **Live app:** https://durak-tracker.vercel.app
 - **Repo:** https://github.com/fsamuels/durak-tracker
@@ -20,6 +20,83 @@ Living snapshot of what's built. Last updated: 2026-10-21.
 
 Nothing is currently in flight; these are the latest non-milestone changes. Older
 milestone and non-milestone entries follow under [Done](#done).
+
+### Loading skeletons + pending nav tab ✅ (non-milestone)
+
+Every signed-in page is a dynamic server component, so after a tap the old page
+used to sit unchanged, with no feedback, until the new page's data arrived. Now:
+
+- **Skeletons.** Home, Games, Game detail, Start / Finish / Edit game, Stats,
+  Player stats, Players, Manage group and Account each have a `loading.tsx`. Next
+  shows it immediately while the page streams. The placeholders are built from
+  [`skeleton.tsx`](../src/components/skeleton.tsx) and mirror each page's real
+  layout (same column, card radii and spacing), so nothing jumps when content
+  arrives. The three game forms share `GameFormSkeleton`. The pulse is
+  `motion-safe`, and each skeleton announces "Loading…" once via `role="status"`
+  under `aria-busy`.
+- **Home moved into a `(home)` route group** (`src/app/(home)/page.tsx`; the URL is
+  still `/`). A `loading.tsx` at `src/app/` would also have wrapped login,
+  onboarding, claim, legal and about pages with the dashboard skeleton.
+- **Pending tab.** A tapped bottom-nav tab takes its own aurora color and breathes
+  (`.nav-tab-pending`) until the navigation commits and `.nav-tab-active` takes
+  over. This uses Next's `useLinkStatus` inside each tab's `<Link>`, and stays
+  static under reduced motion.
+
+Tests: `skeleton.test.tsx` (busy/status semantics, motion-safe pulse, radius
+default) and two `BottomNav` cases for the pending state.
+
+### One-tap outcomes on Finish / Edit ✅ (non-milestone)
+
+On Finish and Edit game, each player's result was a native `<select>`
+(— / Durak / First out / Last out): two taps and a system picker per player, on the
+most-used screen. Each row now shows a three-button
+[`OutcomeToggle`](../src/components/outcome-toggle.tsx) (**Durak 🃏 · 1st out · Last
+out**) under the player's name. Active buttons use that outcome's badge tone.
+
+- **Roles move, they don't duplicate.** Tapping Durak on Sam while Alex holds it
+  moves it to Sam. Tapping a player's active role clears it to "no outcome". This
+  logic is the pure `assignOutcome` helper in
+  [`validation/game.ts`](../src/lib/validation/game.ts), so "two duraks" or "two
+  first outs" can no longer be entered. `outcomeCountError` and the DB triggers
+  still guard the ≥3-player / exactly-one-durak rules at finish.
+- The outcome value stays a registered (hidden) react-hook-form field, so the
+  payload, schemas and server actions are unchanged.
+
+Tests: `assignOutcome` cases in `validation/game.test.ts`, an `OutcomeToggle`
+component test, and a `FinishGameForm` test that taps through
+move / clear / finish and checks the submitted participants.
+
+### UI consistency pass ✅ (non-milestone)
+
+A review of every route, admin included, turned up drift in hand-typed Tailwind
+strings: three input styles (one at 14px, which makes iOS zoom on focus), five
+button treatments, two segmented-control looks, mixed `green-600`/`emerald-600`
+success text, red errors with no dark variant, empty states in two radii and
+three paddings, and stat tiles in three layouts (full findings in [ui-review.md](./ui-review.md)). These now come from shared
+primitives ([architecture → UI primitives](./architecture.md)), and every page is
+migrated onto them. Other changes made along the way:
+
+- Finish and Edit game gained the `← back` link that Game detail and Player stats
+  already had. Outcome rows on Finish/Edit now show the player's avatar.
+- The display-name forms (Account, Manage group) use the same input and button row
+  as Add player, instead of a smaller pill.
+- The theme picker uses the same segmented control as the stats/history period
+  filters, with `aria-pressed`. "Past month" no longer wraps.
+- The violet "Explore other player selection ideas" banner on Start/Finish became a
+  muted link below the form (`SelectorDemoLink`), so the primary CTA stays at the
+  top. The demo page has a back link.
+- Account sign-in methods show a connected/not-connected caption with real buttons
+  in place of underlined text, and Sign out is a full-width outline button.
+- Stats cards (last durak, most durak, champion, rivalry) share one `HighlightCard`
+  layout across Home and Group stats. Admin/About tiles share `StatTile`.
+- The header menu closes on Escape. Fields and buttons have a visible
+  keyboard-focus ring.
+- Game notes keep their line breaks on the detail page.
+
+Tests: `src/lib/ui.test.ts` (token invariants: 16px fields, focus/disabled states
+on every button variant, badge shape), `src/components/ui.test.tsx` (primitive
+semantics: h1/h2 levels, alert vs status roles, `Field` labeling), and a NavMenu
+Escape-to-close case.
 
 ### Prominent active bottom-nav tab ✅ (non-milestone)
 
@@ -922,6 +999,21 @@ closing off organic/social growth for what's otherwise a public, free tool.
 
 ## Polish / UX backlog
 
+The UI review of 2026-10-28 has the full write-up behind the first six items below:
+problem, suggested approach, and the files involved. See
+[ui-review.md](./ui-review.md).
+
+- [ ] **Themed confirm for destructive actions.** Discard/Delete game use
+      `window.confirm`. Replace it with an in-app confirm sheet, or an undo toast.
+      _(Follow-up from the UI consistency pass.)_
+- [x] ~~**One-tap outcomes on Finish.**~~ Done — see **One-tap outcomes on Finish /
+      Edit** above.
+- [x] ~~**Loading skeletons.**~~ Done — see **Loading skeletons + pending nav tab**
+      above.
+- [ ] **History pagination.** Add "Load more" past the 100-game cap.
+- [ ] **Surface "My stats".** It is only in the hamburger menu. Link it from the
+      Players tab or the home dashboard.
+- [ ] **Retire `/games/selector-demo`** once a selector direction is final.
 - [x] ~~**Clean up & improve group management.**~~ Done — see the **Group management
       rework** section above. The standalone `/group/switch` page was folded back into a
       single Manage group page (group-details card → switch → players → create), and the
@@ -965,6 +1057,18 @@ closing off organic/social growth for what's otherwise a public, free tool.
     called `revalidatePath("/account")`, so a stale name could linger on
     `/`, `/games`, `/stats`, `/players` until those routes revalidated on their
     own. Both display-name actions now call `revalidatePath("/", "layout")`.
+- **Fixed: write paths open to direct API calls.** A security review found that any group
+  member could bypass the server actions and call PostgREST directly to delete or
+  rewrite completed games, take over another member's player, forge claim links across
+  groups, or rejoin after being removed. Fixed in
+  `20261229120000_harden_write_paths.sql`; see
+  [Column grants and state rules](architecture.md#column-grants-and-state-rules). The
+  same change adds security headers, length limits, provider-sourced avatars, and stops
+  returning claim tokens to the admin page. **Verified** by replaying each attack and
+  the normal game, claim, stats and admin flows as `authenticated` against a throwaway
+  Postgres (PGlite) built from the migrations.
+  Applied to production 2026-12-30 and types regenerated. The Supabase CLI v3 targets a
+  local stack by default, so the documented commands now pass `--remote`.
 - **Added: games-played count on the Players page.** Each row on `/players` now
   shows the player's completed-games count under their name, fetched via the
   existing `group_roster` RPC (same completed-games definition the picker

@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { GROUP_COOKIE } from "@/lib/data/groups";
 import { createClient } from "@/lib/supabase/server";
+import { createGroupSchema } from "@/lib/validation/group";
 
 // z.guid() (not z.uuid()): the DB's ids are valid 8-4-4-4-12 GUIDs but not all
 // RFC-9562 version-conformant (e.g. seed ids like a0000000-…), which Zod 4's
@@ -69,16 +70,18 @@ export async function createGroupAction(
   _prev: CreateGroupState,
   formData: FormData,
 ): Promise<CreateGroupState> {
-  const name = String(formData.get("name") ?? "").trim();
-  const displayName = String(formData.get("display_name") ?? "").trim();
-  const timezone = String(formData.get("timezone") ?? "").trim() || "UTC";
-
-  if (!name) return { error: "Group name is required." };
+  const parsed = createGroupSchema.safeParse({
+    name: String(formData.get("name") ?? ""),
+    displayName: String(formData.get("display_name") ?? ""),
+    timezone: String(formData.get("timezone") ?? ""),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { name, displayName, timezone } = parsed.data;
 
   const supabase = await createClient();
   const { data: group, error } = await supabase.rpc("create_group", {
     p_name: name,
-    p_timezone: timezone,
+    p_timezone: timezone || "UTC",
     p_display_name: displayName || undefined,
   });
 

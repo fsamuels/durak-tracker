@@ -44,8 +44,8 @@ remote project:
 ```bash
 supabase login                                                          # one-time
 supabase link --project-ref <ref>
-supabase db push                                                        # apply supabase/migrations/*.sql
-supabase gen types typescript --linked > src/lib/supabase/database.types.ts   # after any schema change
+supabase db push --remote                                               # apply supabase/migrations/*.sql
+supabase gen types --lang typescript --remote > src/lib/supabase/database.types.ts   # after any schema change
 ```
 
 Seed/ad-hoc SQL has no CLI command — use `psql` over the **IPv4 session pooler**

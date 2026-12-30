@@ -6,18 +6,28 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 
 import { AddGuestInline } from "@/components/add-guest-inline";
+import { Avatar } from "@/components/avatar";
+import { OutcomeToggle } from "@/components/outcome-toggle";
 import { PlayerChipGrid } from "@/components/player-chip-grid";
+import { Field, FormMessage } from "@/components/ui";
+import {
+  buttonClass,
+  cardClass,
+  cx,
+  inputClass,
+  textareaClass,
+} from "@/lib/ui";
 import {
   inProgressGameFormSchema,
   finishRowsToParticipants,
-  OUTCOMES,
-  OUTCOME_LABELS,
+  assignOutcome,
   outcomeCountError,
   TRUMP_SUITS,
   TRUMP_SUIT_LABELS,
   type InProgressGameFormValues,
   type FinishGamePayload,
   type Outcome,
+  type OutcomeRole,
 } from "@/lib/validation/game";
 
 import {
@@ -111,6 +121,17 @@ export function FinishGameForm({
     setValue(`rows.${i}.selected`, !rows[i]?.selected, { shouldDirty: true });
   };
 
+  // One tap per outcome: a role moves to the tapped player (clearing whoever
+  // held it), and tapping a player's current role clears it.
+  const selectOutcome = (i: number, role: OutcomeRole) => {
+    const current = fields.map((_, j) => rows[j]?.outcome ?? "none");
+    assignOutcome(current, i, role).forEach((outcome, j) => {
+      if (outcome !== current[j]) {
+        setValue(`rows.${j}.outcome`, outcome, { shouldDirty: true });
+      }
+    });
+  };
+
   // Both submits share the same payload shape; only the action differs.
   const buildPayload = (
     values: InProgressGameFormValues,
@@ -173,9 +194,6 @@ export function FinishGameForm({
     // On success the action redirects home.
   }
 
-  const inputClass =
-    "h-11 rounded-lg border border-black/15 bg-white px-3 text-base text-black dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-50";
-
   return (
     <form onSubmit={onFinish} className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-3">
@@ -191,6 +209,7 @@ export function FinishGameForm({
               <input type="hidden" {...register(`rows.${i}.playerId`)} />
               <input type="hidden" {...register(`rows.${i}.displayName`)} />
               <input type="checkbox" {...register(`rows.${i}.selected`)} />
+              <input type="hidden" {...register(`rows.${i}.outcome`)} />
             </span>
           ))}
         </div>
@@ -210,22 +229,22 @@ export function FinishGameForm({
             {selectedIndices.map((i) => (
               <li
                 key={fields[i].id}
-                className="card-surface flex items-center gap-3 rounded-2xl px-3 py-2.5"
+                className={cx(cardClass, "flex flex-col gap-2 px-4 py-2.5")}
               >
-                <span className="flex-1 text-black dark:text-zinc-50">
-                  {fields[i].displayName}
-                </span>
-                <select
-                  {...register(`rows.${i}.outcome`)}
-                  aria-label={`${fields[i].displayName} outcome`}
-                  className="h-9 rounded-md border border-black/15 bg-white px-2 text-sm text-black dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-50"
-                >
-                  {OUTCOMES.map((o) => (
-                    <option key={o} value={o}>
-                      {OUTCOME_LABELS[o]}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar
+                    src={avatarById.get(fields[i].playerId)}
+                    name={fields[i].displayName}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-black dark:text-zinc-50">
+                    {fields[i].displayName}
+                  </span>
+                </div>
+                <OutcomeToggle
+                  name={fields[i].displayName}
+                  value={rows[i]?.outcome ?? "none"}
+                  onSelect={(role) => selectOutcome(i, role)}
+                />
               </li>
             ))}
           </ul>
@@ -247,7 +266,7 @@ export function FinishGameForm({
         />
 
         <p
-          className={`text-sm ${liveError ? "text-zinc-500" : "text-emerald-600"}`}
+          className={`text-sm ${liveError ? "text-zinc-500" : "text-emerald-600 dark:text-emerald-400"}`}
         >
           {liveError
             ? `${selected.length} ${selected.length === 1 ? "player" : "players"} · ${liveError}`
@@ -256,8 +275,7 @@ export function FinishGameForm({
       </fieldset>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Trump suit <span className="text-zinc-400">(optional)</span>
+        <Field label="Trump suit" optional>
           <select {...register("trumpSuit")} className={inputClass}>
             <option value="">—</option>
             {TRUMP_SUITS.map((s) => (
@@ -266,43 +284,27 @@ export function FinishGameForm({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
 
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Deck count <span className="text-zinc-400">(optional)</span>
+        <Field label="Deck count" optional error={errors.deckCount?.message}>
           <input
             inputMode="numeric"
             placeholder="e.g. 1"
             {...register("deckCount")}
             className={inputClass}
           />
-          {errors.deckCount && (
-            <span className="text-sm font-normal text-red-600">
-              {errors.deckCount.message}
-            </span>
-          )}
-        </label>
+        </Field>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Notes <span className="text-zinc-400">(optional)</span>
-        <textarea
-          {...register("notes")}
-          rows={2}
-          className="rounded-lg border border-black/15 bg-white px-3 py-2 text-base text-black dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-50"
-        />
-        {errors.notes && (
-          <span className="text-sm font-normal text-red-600">
-            {errors.notes.message}
-          </span>
-        )}
-      </label>
+      <Field label="Notes" optional error={errors.notes?.message}>
+        <textarea {...register("notes")} rows={2} className={textareaClass} />
+      </Field>
 
       <div className="flex flex-col gap-3">
         <button
           type="submit"
           disabled={isSubmitting || discarding || !!liveError}
-          className="btn-brand h-12 rounded-full px-5 text-base font-semibold"
+          className={buttonClass("primary")}
         >
           {pending === "finish" ? "Finishing…" : "Finish game"}
         </button>
@@ -311,15 +313,15 @@ export function FinishGameForm({
           type="button"
           onClick={onSave}
           disabled={isSubmitting || discarding}
-          className="h-11 rounded-full border border-black/15 px-5 text-sm font-medium text-black transition-colors hover:bg-black/5 disabled:opacity-60 dark:border-white/15 dark:text-zinc-50 dark:hover:bg-white/10"
+          className={buttonClass("outline")}
         >
           {pending === "save" ? "Saving…" : "Save changes"}
         </button>
 
         {saved && pending === null && (
-          <p className="text-center text-sm text-emerald-600">
+          <FormMessage tone="success" className="text-center">
             Changes saved ✓
-          </p>
+          </FormMessage>
         )}
       </div>
 
@@ -327,16 +329,12 @@ export function FinishGameForm({
         type="button"
         onClick={onDiscard}
         disabled={isSubmitting || discarding}
-        className="h-11 rounded-full border border-red-500/30 px-5 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-60 dark:text-red-400"
+        className={buttonClass("danger")}
       >
         {discarding ? "Discarding…" : "Discard game"}
       </button>
 
-      {errors.root && (
-        <p role="alert" className="text-sm text-red-600">
-          {errors.root.message}
-        </p>
-      )}
+      {errors.root && <FormMessage>{errors.root.message}</FormMessage>}
     </form>
   );
 }

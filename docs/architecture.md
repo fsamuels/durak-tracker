@@ -113,19 +113,31 @@ and scopes rows through `group_members`.
   `group_members`' own RLS. Membership checks are always against `auth.uid()`, so
   they can't be abused to probe other users.
 - **Policy summary:** members can read their groups' rows; group **owners** manage
-  membership and group settings; a game's `logged_by` must equal `auth.uid()` on
-  insert. Games were insert-only in v1; **M8 (two-part logging) adds member
-  `update` on `games` and member `update`/`delete` on `game_players`** so a game can
-  be finished (status flip + roster/outcome reconciliation), scoped via the same
-  `is_group_member` / `is_member_of_game` helpers. `games_update` checks group
-  membership only. The stricter "original logger only" rules for editing and
-  deleting a **completed** game are checked in `edit_completed_game` and the delete
-  server action, **not by RLS**: permissive policies are OR'ed, so `games_soft_delete`
-  doesn't narrow `games_update` (see
-  [Edit and delete](#edit-and-delete-completed-games)).
-  `games_delete` lets members hard-delete **in-progress** games only (discard).
-  `player_claims` allows member `select`/`insert` only; redemption goes through the
-  claim RPCs. The app only mutates through RPCs and these narrow policies.
+  group settings, roles and removals. Any member can update, finish or discard a
+  game in progress; once it is completed, **only its logger** can change it, its
+  roster, or soft-delete it.
+
+### Column grants and state rules
+
+Users hold the anon key and their own JWT, so anyone can call PostgREST directly and
+skip the server actions. A policy that only checks membership therefore lets a member
+write _every_ column of the rows they can see. Defined in
+[`20261229120000_harden_write_paths.sql`](../supabase/migrations/20261229120000_harden_write_paths.sql):
+
+- **Column-level grants** say which columns `authenticated` may write. Identity and
+  ownership columns can't be changed after insert (`group_id`, `games.logged_by`), or
+  can't be written at all (`players.auth_user_id`, `player_claims.expires_at`). Groups, memberships and player links
+  are only created by `SECURITY DEFINER` RPCs. `anon` has no write grants at all.
+  **A new column a client must write needs its own `GRANT`.**
+- **`games_client_update_rules`** (a `BEFORE UPDATE` trigger) covers rules that depend on
+  the previous row, which `WITH CHECK` can't see: a completed game can't be reopened, is
+  editable only by its logger, and can't change once soft-deleted.
+- **`can_edit_game_roster`** applies the same rule to `game_players`, whose policies also
+  require each player to belong to the game's group.
+- **Player names:** members can rename guests and themselves, not other linked members.
+- **Claim links** must match the player's group (composite foreign key), are readable only
+  by their creator, and expire when that person leaves the group.
+- **Length limits** in `src/lib/validation` are mirrored by `CHECK` constraints.
 
 ### Client access & key-exposure model
 
@@ -165,6 +177,13 @@ account-authority views that span the whole system rather than a single group, s
 they can't go through the anon-key + RLS path. Access is gated by `isAdmin` and the
 service-role client is built only in server-only data helpers — see
 [admin.md](./admin.md) for the full authorization and key-handling model.
+
+### Response headers
+
+[`securityHeaders`](../src/lib/security-headers.ts), applied to every route in
+`next.config.ts`, sets a Content-Security-Policy plus anti-framing, `nosniff` and
+referrer headers. Loading a script or calling an API on a new origin means adding it
+there.
 
 ### Why RLS — fit and trade-offs
 
@@ -220,9 +239,8 @@ is left in the DB but unused):
 
 Both are **`SECURITY INVOKER`**, mirroring `log_game`, and `logged_by` is set from
 `auth.uid()` inside `start_game` (never trusted from the client). `finish_game` does
-**not** require the caller to be the original `logged_by` — the `games_update` RLS
-policy only checks group membership, so any group member can finish a game someone
-else started, matching the `InProgressGames` UI which offers the **Finish →** CTA to
+**not** require the caller to be the original `logged_by`, so any group member can
+finish a game someone else started, matching the `InProgressGames` UI which offers the **Finish →** CTA to
 the whole group. (`edit_completed_game` and the soft-delete path are different: they
 keep an explicit `logged_by`-only restriction, since editing/deleting a _completed_
 game's history is still restricted to whoever logged it.) Each RPC does its multi-row
@@ -248,17 +266,16 @@ can be corrected or removed by **whoever logged it** (`logged_by`):
   with `logged_by = auth.uid()`. This is the screen at `/games/[id]/edit`; times are
   entered in the group's timezone and converted to UTC in the server action.
 - **Soft delete.** `deleted_at` is set directly with an `update` by the
-  delete server action, which filters to the logger's own completed, not-yet-deleted
-  games. The `games_soft_delete` policy states the same rule but doesn't enforce it,
-  because `games_update` also applies. Soft-deleted games
+  delete server action. Only the logger can do it, only on a completed game, enforced by
+  the [`games_client_update_rules` trigger](#column-grants-and-state-rules). Soft-deleted games
   disappear from history, detail, and the stats RPCs (`group_stats`, `player_stats`,
   `head_to_head`), but the row is kept as an audit trail. **Known gap:** `group_roster`
   (picker ranking and the Players-page games count) does not yet filter
   `deleted_at`, so it still counts soft-deleted games — tracked in the roadmap.
 - **Why `games_update` no longer checks `logged_by`:** it originally did, which silently
   limited `finish_game` to whoever started the game even though the UI offers **Finish →**
-  to every member. Membership is now the only gate on `games_update`; the logger-only
-  rules above are enforced by the RPC and the server action, not the policy.
+  to every member. The policy now checks membership only; the logger-only rules above are
+  enforced by the [trigger](#column-grants-and-state-rules), which can see the old row.
 
 ### Account claiming — `create_player_claim` / `claim_details` / `claim_player` (M10)
 
@@ -306,10 +323,11 @@ both flows reuses `addPlayerAction`.
 Defined in [`supabase/migrations/20260620000000_group_player_avatars.sql`](../supabase/migrations/20260620000000_group_player_avatars.sql).
 Authenticated players' profile pictures are shown next to their names (the players
 list, the home "most durak" card, and across the group-stats page). The pictures come
-from each linked auth user's OAuth metadata — Google (and others) store them on
-`auth.users.raw_user_meta_data` as `avatar_url` (some providers use `picture`).
+from each linked user's `auth.identities.identity_data` as `avatar_url` (some providers use
+`picture`). `auth.users.raw_user_meta_data` holds a copy, but users can edit it
+themselves, so it is only used to pick between several linked providers.
 
-`auth.users` isn't readable by the `authenticated` role, so unlike the other group
+The `auth` schema isn't readable by the `authenticated` role, so unlike the other group
 RPCs this one is **`SECURITY DEFINER`**. It stays safe by (a) gating on
 `is_group_member(p_group_id)` in the `WHERE` clause — matching the RLS on `players`,
 so a non-member gets no rows — and (b) returning **only** a `(player_id, avatar_url)`
@@ -494,6 +512,23 @@ The app is installable and loads its static shell offline:
   `env(safe-area-inset-*)` padding keep content clear of the notch in the installed
   PWA (the status bar is `black-translucent`). Brand surfaces are unified on the
   `.app-bg` gradient (now on `<body>`) and the frosted `.card-surface` token.
+- **UI primitives:** page chrome and repeated controls come from two shared modules
+  rather than per-page Tailwind strings. [`src/lib/ui.ts`](../src/lib/ui.ts) holds the
+  class tokens (`buttonClass(variant, size)` with `primary`/`solid`/`outline`/`danger`,
+  `inputClass`/`textareaClass`/`compactSelectClass`, `cardClass`, `linkClass`/
+  `mutedLinkClass`, `badgeClass(tone)`, `segmentClass`, `selectedFillClass`), for
+  places that style a native element directly (a `<Link>` as a button, a
+  react-hook-form `register`ed input). [`src/components/ui.tsx`](../src/components/ui.tsx)
+  wraps the structural pieces: `PageShell`, `PageHeader` (title, description, optional
+  `← back` link), `Section`, `EmptyState`, `FormMessage` (error `alert` / success
+  `status`), `Badge`, `StatTile`, `HighlightCard` and `Field`. Every form field uses
+  16px text, because iOS Safari zooms the page on focus when a field's font is smaller.
+  New screens should build on these instead of re-typing the classes.
+- **Loading states:** each signed-in route has a `loading.tsx` skeleton built from
+  [`src/components/skeleton.tsx`](../src/components/skeleton.tsx), mirroring that
+  page's layout. The home page lives in a `(home)` route group so its skeleton
+  doesn't become the fallback for every other route under `src/app/`. A new
+  dynamic page should ship with its own `loading.tsx`.
 
 ## Metrics
 
@@ -515,7 +550,7 @@ demands materialization. Metric _definitions_ live in the
 
 This machine has **no Docker**, so the local Supabase stack / `db reset` is not used.
 
-- **Schema migrations** → `supabase db push` (CLI linked to the remote project;
+- **Schema migrations** → `supabase db push --remote` (CLI linked to the remote project;
   auth token in the CLI keychain via `supabase login`). Migrations live in
   `supabase/migrations/`.
 - **Seed / ad-hoc SQL** → there is no generic remote-SQL CLI command, so use `psql`
@@ -526,7 +561,7 @@ This machine has **no Docker**, so the local Supabase stack / `db reset` is not 
 - `supabase/seed.sql` is wrapped in one `begin; … commit;` so the deferred integrity
   triggers validate at COMMIT, after each game has its players.
 - **Typed client** → after a schema change, regenerate the committed types with
-  `supabase gen types typescript --linked > src/lib/supabase/database.types.ts` so
+  `supabase gen types --lang typescript --remote > src/lib/supabase/database.types.ts` so
   `supabase.from(...)`/`.rpc(...)` stay type-safe.
 
 ## Key decisions (summary)
