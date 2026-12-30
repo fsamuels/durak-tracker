@@ -50,6 +50,35 @@ Records who picked up the last card of the deck (the face-up trump).
 - **Verified:** all migrations replayed on a throwaway Postgres with a stubbed `auth`
   schema, calling the RPCs as `authenticated` under RLS.
 
+### Joey out ✅ (non-milestone)
+
+House rule: out by using up your last cards on a defence.
+
+- **Entry:** a per-player toggle on Finish and Edit, any number per game, disabled
+  for the durak.
+- **Display and stats:** history, game detail, group leader, per-player count and
+  rate, and a "J" marker in recent form. Rates count only games finished since this
+  shipped (or older ones edited to add a Joey out).
+- **Deploy:** `20261230220100_joey_out.sql` applied to production 2026-12-30.
+- **Verified:** same method as below.
+
+### Greg card tracking ✅ (non-milestone)
+
+Records who picked up the last card of the deck (the face-up trump).
+
+- **Entry:** a "Greg card" toggle on each player row on **Finish** and **Edit**,
+  independent of the outcome toggle. Optional; one holder per game.
+- **Display:** game history rows and game detail.
+- **Stats:** most Greg cards and "holder was durak" on group stats, per-player
+  count/rate in the leaderboard, and two tiles on the player page. Rates count only
+  games where the card was recorded.
+- **Also fixed:** moving durak / first out / last out to another player on an edit
+  or save could fail with a duplicate-key error.
+- **Deploy:** `20261230220000_greg_card.sql` applied to production 2026-12-30 and
+  types regenerated.
+- **Verified:** all migrations replayed on a throwaway Postgres with a stubbed `auth`
+  schema, calling the RPCs as `authenticated` under RLS.
+
 ### Loading skeletons + pending nav tab ✅ (non-milestone)
 
 Every signed-in page is a dynamic server component, so after a tap the old page
@@ -1110,6 +1139,13 @@ problem, suggested approach, and the files involved. See
   name for them. `/account`'s display-name section (account-wide rename) now
   says explicitly that it updates the name in every group, and links to
   **Manage group** for a single-group rename.
+
+- **Upgraded: Next.js 16.2.9 → 16.5.3 and vulnerable dependencies.** `pnpm audit
+--prod` went from 42 advisories (5 critical, all in Next.js) to none. `zod`,
+  `recharts`, `vitest` and Tailwind moved to patched in-range releases, and `vite`
+  is now a direct dev dependency so Vitest resolves a patched version. Two moderate
+  `minimatch` advisories remain in ESLint's dev-only dependency tree; clearing them
+  needs a new `typescript-eslint` release.
 
 - All secrets live in **gitignored `.env.local`**; `.env.example` is the committed
   template. Supabase auth token lives in the CLI keychain, not in any file.
